@@ -13,10 +13,37 @@ export interface RoomContext {
   competitorMedian?: number;
 }
 
+export interface ReservationContext {
+  reservationId: string;
+  roomId: string;
+  roomName: string;
+  guestName: string;
+  guestLanguage: 'id' | 'en';
+  checkInDate: string;
+  checkOutDate: string;
+  checkInTime: string;          // Misal: "14:00"
+  previousCheckOutTime: string; // Misal: "12:00"
+  numGuests: number;
+  status: 'CONFIRMED' | 'CANCELLED';
+}
+
+export interface HousekeepingTask {
+  taskId: string;
+  roomId: string;
+  reservationId: string;
+  windowStart: string;
+  dueAt: string;
+  priority: 'NORMAL' | 'HIGH';
+  status: 'PENDING_ASSIGNMENT' | 'ASSIGNED' | 'COMPLETED';
+  assignedStaffId?: string;
+  assignedStaffName?: string;
+  warning?: string;
+}
+
 export interface ApprovalItem {
   approvalId: string;
   actionType: 'UPDATE_PRICE' | 'SEND_ACCESS' | 'COMPOSITE_RESERVATION';
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  status: 'PENDING' | 'APPROVED' | 'MODIFIED' | 'REJECTED' | 'EXPIRED';
   summary: string;
   payload: Record<string, unknown>;
   rationale: string;
