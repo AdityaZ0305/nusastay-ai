@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Room {
+  id                String             @id
+  name              String
+  basePrice         Int
+  currentPrice      Int
+  floorPrice        Int
+  ceilingPrice      Int
+  competitorMedian  Int?
+  eventImpact       String             @default("NONE")
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  reservations      Reservation[]
+  housekeepingTasks HousekeepingTask[]
+}
+
+model Reservation {
+  id                   String             @id
+  roomId               String
+  guestName            String
+  guestLanguage        String             @default("id")
+  checkInDate          String
+  checkOutDate         String
+  checkInTime          String
+  previousCheckOutTime String
+  numGuests            Int
+  status               String             @default("CONFIRMED")
+  createdAt            DateTime           @default(now())
+  room                 Room               @relation(fields: [roomId], references: [id])
+  housekeepingTasks    HousekeepingTask[]
+  credentials          AccessCredential[]
+  guides               CheckinGuide[]
+
+  @@index([roomId, checkInDate])
+  @@index([status, checkInDate])
+}
+
+model Approval {
+  id          String   @id
+  actionType  String
+  status      String   @default("PENDING")
+  summary     String
+  payloadJson String   @default("{}")
+  rationale   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model HousekeepingTask {
+  id                String      @id
+  roomId            String
+  reservationId     String
+  windowStart       String
+  dueAt             String
+  priority          String      @default("NORMAL")
+  status            String      @default("PENDING_ASSIGNMENT")
+  assignedStaffId   String?
+  assignedStaffName String?
+  warning           String?
+  createdAt         DateTime    @default(now())
+  room              Room        @relation(fields: [roomId], references: [id])
+  reservation       Reservation @relation(fields: [reservationId], references: [id])
+
+  @@index([roomId, dueAt])
+  @@index([reservationId])
+}
+
+model AccessCredential {
+  id            String      @id
+  reservationId String
+  encryptedPin  String
+  validFrom     String
+  validUntil    String
+  status        String      @default("DRAFT")
+  createdAt     DateTime    @default(now())
+  reservation   Reservation @relation(fields: [reservationId], references: [id])
+
+  @@index([reservationId, status])
+}
+
+model CheckinGuide {
+  id            String      @id
+  reservationId String
+  language      String
+  content       String
+  status        String      @default("DRAFT")
+  createdAt     DateTime    @default(now())
+  reservation   Reservation @relation(fields: [reservationId], references: [id])
+
+  @@index([reservationId, status])
+}

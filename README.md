@@ -1,5 +1,18 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Local database setup
+
+The project uses Prisma with a local SQLite database for development. SQLite is file-based and should not be used as-is on serverless hosts where local files may be temporary or unavailable.
+
+1. Install dependencies with `npm ci`.
+2. Copy `.env.example` to `.env.local` (PowerShell: `Copy-Item .env.example .env.local`).
+3. Apply the checked-in database migrations with `npm run db:migrate`.
+4. Start the app with `npm run dev`.
+
+Use `npm run db:studio` to inspect the local database. After changing `prisma/schema.prisma`, run `npm run db:migrate -- --name <migration-name>`.
+
+Add your Gemini API key to `.env.local` to enable the existing AI routes. Never commit `.env.local`.
+
 ## Getting Started
 
 First, run the development server:
