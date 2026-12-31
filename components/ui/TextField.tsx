@@ -2,16 +2,16 @@
 
 import { useId, useState, type InputHTMLAttributes } from "react";
 
-type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string };
+type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; lunak?: boolean };
 
-export function TextField({ label, error, type = "text", ...props }: Props) {
+export function TextField({ label, error, lunak, type = "text", ...props }: Props) {
   const id = useId();
   const [terlihat, setTerlihat] = useState(false);
   const sandi = type === "password";
 
   return (
     <div>
-      <label htmlFor={id} className="text-[13px] font-bold">{label}</label>
+      <label htmlFor={id} className={`text-[13px] font-bold ${lunak ? "text-shadow-figma" : ""}`}>{label}</label>
       <div className="relative">
         <input
           id={id}
@@ -19,7 +19,7 @@ export function TextField({ label, error, type = "text", ...props }: Props) {
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}
           className={`h-[42px] w-full rounded-[10px] border bg-white px-3.5 text-sm outline-none focus:ring-2 focus:ring-brand/40 ${
-            error ? "border-red-600" : "border-brand-line"
+            error ? "border-red-600" : lunak ? "border-slate-200" : "border-brand-line"
           } ${sandi ? "pr-11" : ""}`}
           {...props}
         />
