@@ -7,7 +7,7 @@ export function KartuKamar({ kamar, onEdit }: { kamar: Kamar; onEdit: () => void
       {kamar.foto[0] ? (
         // Pakai <img> biasa karena foto hasil upload berupa blob URL
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={kamar.foto[0]} alt={`Foto kamar ${kamar.nama}`} className="h-[110px] w-full object-cover" />
+        <img src={kamar.foto[0]} alt={`Foto kamar ${kamar.nama}`} className="h-[110px] w-full object-cover" style={{ objectPosition: kamar.posisiFoto }} />
       ) : (
         <div className="grid h-[110px] place-items-center bg-brand-soft text-brand">
           <IkonKasur className="h-8 w-12" />
