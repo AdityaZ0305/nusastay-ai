@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FormKamar } from "@/components/properti/FormKamar";
 import { IkonKamar, IkonKasur } from "@/components/properti/icons";
 import { KartuKamar } from "@/components/properti/KartuKamar";
@@ -8,19 +8,38 @@ import { TabelStaf } from "@/components/properti/TabelStaf";
 import { TombolNotifikasi } from "@/components/properti/TombolNotifikasi";
 import { kamarAwal, type Kamar } from "@/lib/data/properti";
 
-// Disimpan di memori supaya kamar baru tidak hilang saat pindah halaman (hilang saat refresh)
-let simpanan = kamarAwal;
+// Sementara disimpan di browser (localStorage) sampai database tersambung
+const KUNCI = "nusastay-kamar";
 
 export default function PropertiPage() {
-  const [daftar, setDaftar] = useState(simpanan);
+  const [daftar, setDaftar] = useState(kamarAwal);
   // undefined = form tertutup, null = tambah baru, Kamar = edit
   const [form, setForm] = useState<Kamar | null | undefined>(undefined);
   const tutup = useCallback(() => setForm(undefined), []);
 
+  // Dibaca setelah halaman tampil karena localStorage hanya ada di browser
+  useEffect(() => {
+    try {
+      const isi = JSON.parse(localStorage.getItem(KUNCI) ?? "null");
+      if (Array.isArray(isi)) setDaftar(isi);
+    } catch {
+      // data rusak atau penyimpanan diblokir: pakai data contoh
+    }
+  }, []);
+
   function simpan(k: Kamar) {
-    simpanan = daftar.some((d) => d.id === k.id) ? daftar.map((d) => (d.id === k.id ? k : d)) : [...daftar, k];
-    setDaftar(simpanan);
-    tutup();
+    const lama = daftar.some((d) => d.id === k.id);
+    const baru = lama ? daftar.map((d) => (d.id === k.id ? k : d)) : [...daftar, k];
+    try {
+      localStorage.setItem(KUNCI, JSON.stringify(baru));
+    } catch {
+      return false;
+    }
+    setDaftar(baru);
+    // Form edit tetap terbuka (tutup lewat tombol Tutup), form tambah langsung tertutup
+    if (lama) setForm(k);
+    else tutup();
+    return true;
   }
 
   return (
