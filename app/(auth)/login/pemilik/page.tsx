@@ -1,6 +1,5 @@
 "use client";
 
-// Halaman ini belum ada di Figma; dibuat mengikuti gaya "Login Staf".
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/Alert";
@@ -23,18 +22,22 @@ export default function LoginPemilikPage() {
   );
 
   return (
-    <>
-      <FormHeader judul="Masuk Sebagai Pemilik" keterangan="Masuk dengan email yang Anda daftarkan" />
-      <form onSubmit={onSubmit} noValidate className="space-y-3">
+    <div className="lg:-mx-2">
+      <FormHeader judul="Selamat datang kembali" keterangan="Masuk untuk mengelola penginapan Anda" />
+      <form onSubmit={onSubmit} noValidate className="space-y-[18px]">
         <Alert pesan={gagal} />
-        <TextField label="Email" type="email" autoComplete="off" {...field("email")} />
-        <TextField label="Kata Sandi" type="password" autoComplete="new-password" {...field("sandi")} />
-        <Button type="submit" loading={loading}>Masuk</Button>
+        <TextField lunak label="Email" type="email" autoComplete="off" {...field("email")} />
+        <TextField lunak label="Kata sandi" type="password" autoComplete="new-password" {...field("sandi")} />
+        <div className="space-y-3">
+          {/* Tautan ini tidak ada di Figma, ditambahkan agar halaman lupa sandi bisa dibuka */}
+          <Link href="/lupa-password" className="-mt-2 block text-right text-xs font-semibold text-brand hover:underline">
+            Lupa kata sandi?
+          </Link>
+          <Button type="submit" loading={loading}>Masuk sebagai Pemilik</Button>
+          <Button type="button" variant="teal" onClick={() => router.push("/login/staf")}>Masuk sebagai Staf</Button>
+          <Button type="button" variant="outline" onClick={() => router.push("/tamu")}>Lihat halaman tamu</Button>
+        </div>
       </form>
-      <div className="mt-3 flex justify-between text-[13px] font-semibold text-brand text-shadow-figma">
-        <Link href="/lupa-password" className="underline">Lupa kata sandi?</Link>
-        <Link href="/register/pemilik" className="underline">Buat akun pemilik</Link>
-      </div>
-    </>
+    </div>
   );
 }
