@@ -6,10 +6,9 @@ import { IkonKamar, IkonKasur } from "@/components/properti/icons";
 import { KartuKamar } from "@/components/properti/KartuKamar";
 import { TabelStaf } from "@/components/properti/TabelStaf";
 import { TombolNotifikasi } from "@/components/properti/TombolNotifikasi";
-import { kamarAwal, type Kamar } from "@/lib/data/properti";
+import { KUNCI_KAMAR as KUNCI, kamarAwal, type Kamar } from "@/lib/data/properti";
 
-// Sementara disimpan di browser (localStorage) sampai database tersambung
-const KUNCI = "nusastay-kamar";
+// Data sementara disimpan di browser (localStorage) sampai database tersambung
 
 export default function PropertiPage() {
   const [daftar, setDaftar] = useState(kamarAwal);
