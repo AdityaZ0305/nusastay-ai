@@ -1,0 +1,73 @@
+// Tugas housekeeping. Sementara di localStorage; halaman staf (/tugas) dan backend nanti
+// memakai fungsi yang sama: bacaTugas, tugaskan, dan ubahStatusTugas.
+
+import { baca } from "@/lib/penyimpanan";
+import { hariIni } from "@/lib/tanggal";
+import { KUNCI_KAMAR, daftarStaf, kamarAwal } from "./properti";
+import { bacaReservasi } from "./reservasi";
+
+export const JAM_CHECK_OUT = 12; // siang
+export const KUNCI_TUGAS = "nusastay-tugas";
+export const ACARA_TUGAS = "nusastay-tugas-berubah";
+
+export type Tugas = {
+  id: string;
+  kamarId: string;
+  kamar: string;
+  staf: string;
+  tanggal: string; // YYYY-MM-DD
+  jadwal: string; // "12.00"
+  pemicu: "Check-out" | "Reservasi baru" | "Manual";
+  status: "Belum" | "Proses" | "Selesai";
+};
+
+export type Usulan = Tugas & {
+  jatuhTempo: boolean; // sudah lewat jam check-out
+  stafSedangBebas: boolean;
+};
+
+export const bacaTugas = () => baca<Tugas>(KUNCI_TUGAS, []);
+export const tugasHariIni = () => bacaTugas().filter((t) => t.tanggal === hariIni());
+
+/** Kamar yang check-out hari ini menurut kalender reservasi dan belum punya tugas */
+export function usulanTugas(): Usulan[] {
+  const semua = bacaTugas();
+  const hari = hariIni();
+  const kamar = baca(KUNCI_KAMAR, kamarAwal);
+  const staf = daftarStaf.filter((s) => s.status === "Aktif" && s.peran === "Housekeeping");
+  if (!staf.length) return [];
+  const beban = (nama: string) => semua.filter((t) => t.tanggal === hari && t.staf === nama && t.status !== "Selesai").length;
+  const [pilihan] = [...staf].sort((a, b) => beban(a.nama) - beban(b.nama));
+
+  return bacaReservasi()
+    .filter((r) => r.checkOut === hari && !semua.some((t) => t.id === `hk-${r.id}`))
+    .map((r) => ({
+      id: `hk-${r.id}`,
+      kamarId: r.kamarId,
+      kamar: kamar.find((k) => k.id === r.kamarId)?.nama ?? r.kamarId,
+      staf: pilihan.nama,
+      tanggal: hari,
+      jadwal: `${JAM_CHECK_OUT}.00`,
+      pemicu: "Check-out" as const,
+      status: "Belum" as const,
+      jatuhTempo: new Date().getHours() >= JAM_CHECK_OUT,
+      stafSedangBebas: beban(pilihan.nama) === 0,
+    }));
+}
+
+function tulis(daftar: Tugas[]) {
+  try {
+    localStorage.setItem(KUNCI_TUGAS, JSON.stringify(daftar));
+  } catch {
+    return false;
+  }
+  window.dispatchEvent(new Event(ACARA_TUGAS));
+  return true;
+}
+
+export function tugaskan({ jatuhTempo: _, stafSedangBebas: __, ...tugas }: Usulan) {
+  return tulis([...bacaTugas().filter((t) => t.id !== tugas.id), tugas]);
+}
+
+export const ubahStatusTugas = (id: string, status: Tugas["status"]) =>
+  tulis(bacaTugas().map((t) => (t.id === id ? { ...t, status } : t)));

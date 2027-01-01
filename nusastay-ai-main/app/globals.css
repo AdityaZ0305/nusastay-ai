@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #0f766e;
+  --color-brand-dark: #134e4a;
+  --color-brand-line: #124d49;
+  --color-brand-soft: #ccfbf1;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --shadow-figma: 0 4px 4px rgb(0 0 0 / 0.25);
+  --text-shadow-figma: 0 4px 4px rgb(0 0 0 / 0.25);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  color: var(--color-ink);
+  background: white;
+}
+
+/* Sembunyikan ikon mata bawaan Edge */
+input::-ms-reveal {
+  display: none;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
