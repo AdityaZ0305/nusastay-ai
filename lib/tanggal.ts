@@ -24,11 +24,26 @@ export function judulMinggu(awal: string) {
   return `Minggu ${sebulan ? Number(awal.slice(8)) : formatTanggal(awal)} - ${formatTanggal(akhir)}`;
 }
 
-/** "22/12/2026" menjadi "2026-12-22", atau null kalau tanggalnya tidak ada */
+const BULAN = ["jan", "feb", "mar", "apr", "mei", "jun", "jul", "agu", "sep", "okt", "nov", "des"];
+
+/** Menerima "22 Des 2026", "22 Desember 2026", "22/12/2026", atau "22122026". Hasilnya "2026-12-22" atau null */
 export function bacaTanggal(teks: string) {
-  const cocok = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(teks);
-  if (!cocok) return null;
-  const iso = `${cocok[3]}-${cocok[2]}-${cocok[1]}`;
+  const t = teks.trim().toLowerCase();
+  const angka = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4}|\d{2})$/.exec(t) ?? /^(\d{2})(\d{2})(\d{4})$/.exec(t);
+  const huruf = /^(\d{1,2})\s+([a-z]+)\s+(\d{4}|\d{2})$/.exec(t);
+  let bagian: [string, number, string];
+  if (angka) bagian = [angka[1], Number(angka[2]), angka[3]];
+  else if (huruf) bagian = [huruf[1], BULAN.indexOf(huruf[2].replace("agt", "agu").slice(0, 3)) + 1, huruf[3]];
+  else return null;
+  const [hari, bulan] = bagian;
+  const tahun = bagian[2].length === 2 ? `20${bagian[2]}` : bagian[2];
+  const iso = `${tahun}-${String(bulan).padStart(2, "0")}-${hari.padStart(2, "0")}`;
   const d = keDate(iso);
   return !Number.isNaN(d.getTime()) && keIso(d) === iso ? iso : null;
+}
+
+/** "22 - 24 Des 2026", atau lengkap di kedua sisi kalau beda bulan */
+export function formatRentang(dari: string, ke: string) {
+  const sebulan = dari.slice(0, 7) === ke.slice(0, 7);
+  return `${sebulan ? Number(dari.slice(8)) : formatTanggal(dari, "short")} - ${formatTanggal(ke, "short")}`;
 }

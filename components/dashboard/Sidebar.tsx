@@ -35,7 +35,8 @@ export function Sidebar() {
       <div className={`${buka ? "flex" : "hidden"} flex-col lg:flex lg:flex-1`}>
         <nav className="space-y-1 px-4">
           {menu.map(({ href, label, Ikon }) => {
-            const aktif = path === href;
+            // Sub-halaman (mis. /dashboard/reservasi/baru) tetap menyorot menu induknya
+            const aktif = path === href || (href !== "/dashboard" && path.startsWith(`${href}/`));
             return (
               <Link
                 key={href}
