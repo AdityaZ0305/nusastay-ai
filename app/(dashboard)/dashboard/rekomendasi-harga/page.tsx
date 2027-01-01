@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { IkonFaktor } from "@/components/pasar/IkonFaktor";
 import { IkonHargaKompetitor } from "@/components/pasar/icons";
@@ -8,7 +10,7 @@ import { IkonKasur } from "@/components/properti/icons";
 import { TombolNotifikasi } from "@/components/properti/TombolNotifikasi";
 import { bacaKompetitor, bacaLibur } from "@/lib/data/pasar";
 import { KUNCI_KAMAR, kamarAwal } from "@/lib/data/properti";
-import { KUNCI_APPROVAL_HARGA, susunRekomendasi, type Kelengkapan } from "@/lib/data/rekomendasi";
+import { KUNCI_APPROVAL_HARGA, KUNCI_KEPUTUSAN, susunRekomendasi, type Kelengkapan } from "@/lib/data/rekomendasi";
 import { bacaReservasi } from "@/lib/data/reservasi";
 import { baca } from "@/lib/penyimpanan";
 import { formatRentangPanjang, formatTanggal, hariIni } from "@/lib/tanggal";
@@ -24,6 +26,7 @@ const rupiah = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 export default function RekomendasiPage() {
   const [data, setData] = useState<ReturnType<typeof susunRekomendasi> | null>(null);
   const [pesan, setPesan] = useState<{ judul: string; isi: string } | null>(null);
+  const router = useRouter();
   const tutup = useCallback(() => setPesan(null), []);
 
   useEffect(() => {
@@ -40,6 +43,7 @@ export default function RekomendasiPage() {
     }
     try {
       localStorage.setItem(KUNCI_APPROVAL_HARGA, JSON.stringify(usulan));
+      localStorage.removeItem(KUNCI_KEPUTUSAN); // usulan baru: status kembali menunggu
     } catch {
       setPesan({ judul: "Gagal Mengajukan", isi: "Penyimpanan browser penuh atau diblokir." });
       return;
@@ -103,8 +107,10 @@ export default function RekomendasiPage() {
             </thead>
             <tbody>
               {data?.baris.map((b) => (
-                <tr key={b.id} className="h-[52px]">
-                  <td className="font-bold">{b.nama}</td>
+                <tr key={b.id} onClick={() => router.push(`/dashboard/approval?kamar=${b.id}`)} className="h-[52px] cursor-pointer hover:bg-brand-soft">
+                  <td className="font-bold">
+                    <Link href={`/dashboard/approval?kamar=${b.id}`} onClick={(e) => e.stopPropagation()}>{b.nama}</Link>
+                  </td>
                   <td>{rupiah(b.harga)}</td>
                   <td>{rupiah(b.rekomendasi)}</td>
                   <td>{b.perubahan > 0 ? `+${b.perubahan}` : b.perubahan}%</td>

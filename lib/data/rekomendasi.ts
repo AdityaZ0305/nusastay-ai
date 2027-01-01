@@ -9,6 +9,8 @@ import type { Reservasi } from "./reservasi";
 
 export const KUNCI_APPROVAL_HARGA = "nusastay-approval-harga";
 
+export const KUNCI_KEPUTUSAN = "nusastay-keputusan-harga";
+
 // Asumsi batas harga, karena data kamar belum punya batas bawah dan atas
 const BATAS_BAWAH = 0.75;
 const BATAS_ATAS = 1.5;
