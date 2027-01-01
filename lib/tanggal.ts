@@ -31,8 +31,10 @@ export function bacaTanggal(teks: string) {
   const t = teks.trim().toLowerCase();
   const angka = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4}|\d{2})$/.exec(t) ?? /^(\d{2})(\d{2})(\d{4})$/.exec(t);
   const huruf = /^(\d{1,2})\s+([a-z]+)\s+(\d{4}|\d{2})$/.exec(t);
+  const iso8601 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
   let bagian: [string, number, string];
-  if (angka) bagian = [angka[1], Number(angka[2]), angka[3]];
+  if (iso8601) bagian = [iso8601[3], Number(iso8601[2]), iso8601[1]];
+  else if (angka) bagian = [angka[1], Number(angka[2]), angka[3]];
   else if (huruf) bagian = [huruf[1], BULAN.indexOf(huruf[2].replace("agt", "agu").slice(0, 3)) + 1, huruf[3]];
   else return null;
   const [hari, bulan] = bagian;
