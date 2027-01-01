@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useLayoutEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import type { Kamar } from "@/lib/data/properti";
 import type { Reservasi, ReservasiBaru } from "@/lib/data/reservasi";
 import { bacaTanggal, formatRentang, formatTanggal } from "@/lib/tanggal";
 import { IkonPeringatan, IkonUbah } from "./icons";
+import { PilihKamarLain } from "./PilihKamarLain";
 
 const kosong = { nama: "", kamar: "", checkIn: "", checkOut: "", jumlah: "", harga: "", catatan: "" };
 type Nama = keyof typeof kosong;
@@ -23,13 +24,15 @@ type Props = {
 export function FormReservasi({ kamar, reservasi, onSimpan }: Props) {
   const [nilai, setNilai] = useState(kosong);
   const [errors, setErrors] = useState<Partial<Record<Nama | "umum", string>>>({});
-  const inputKamar = useRef<HTMLInputElement>(null);
+  const [pilihBuka, setPilihBuka] = useState(false);
+  const tutupPilih = useCallback(() => setPilihBuka(false), []);
 
   // Kosongkan form saat halaman ditinggalkan, supaya selalu kosong waktu dibuka lagi
   useLayoutEffect(
     () => () => {
       setNilai(kosong);
       setErrors({});
+      setPilihBuka(false);
     },
     [],
   );
@@ -54,39 +57,52 @@ export function FormReservasi({ kamar, reservasi, onSimpan }: Props) {
     setErrors((s) => ({ ...s, [nama]: "", umum: "" }));
   }
 
-  function pilihKamarLain() {
-    ubah("kamar", "");
-    inputKamar.current?.focus();
-  }
+  // Kamar yang kosong di seluruh rentang tanggal yang diminta (kamar yang sedang renovasi dilewati)
+  const bisaDipakai = kamar.filter((k) => k.status.trim().toLowerCase() !== "renovasi");
+  const kosongDi = (kamarId: string, dari: string, ke: string) =>
+    !reservasi.some((r) => r.kamarId === kamarId && dari < r.checkOut && ke > r.checkIn);
+  const opsi = masuk && keluar && bentrok ? bisaDipakai.filter((k) => kosongDi(k.id, masuk, keluar)) : [];
 
-  function simpan(e: FormEvent) {
-    e.preventDefault();
-    if (bentrok) return pilihKamarLain();
-
-    const nama = nilai.nama.trim();
-    const jumlahTamu = Number(nilai.jumlah);
-    const harga = Number(nilai.harga.replace(/\D/g, ""));
+  // Periksa isian lalu simpan. pilihan = kamar dan harga dari jendela "Pilih Kamar Lain"
+  function kirim(target: Kamar | undefined, isi: typeof kosong) {
+    const nama = isi.nama.trim();
+    const jumlahTamu = Number(isi.jumlah);
+    const harga = Number(isi.harga.replace(/\D/g, ""));
     const salah: typeof errors = {};
     if (!nama) salah.nama = "Nama tamu wajib diisi";
-    if (!dipilih) salah.kamar = salahKamar;
+    if (!target) salah.kamar = salahKamar;
     if (!masuk) salah.checkIn = salahTanggal;
     if (!keluar) salah.checkOut = salahTanggal;
     else if (masuk && keluar <= masuk) salah.checkOut = "Check-out harus setelah check-in";
     if (!jumlahTamu) salah.jumlah = "Jumlah tamu minimal 1";
     if (!harga) salah.harga = "Harga wajib diisi";
     setErrors(salah);
-    if (Object.keys(salah).length || !dipilih || !masuk || !keluar) return;
+    if (Object.keys(salah).length || !target || !masuk || !keluar) return;
 
     const berhasil = onSimpan({
       nama,
-      kamarId: dipilih.id,
+      kamarId: target.id,
       checkIn: masuk,
       checkOut: keluar,
       jumlahTamu,
       harga,
-      catatan: nilai.catatan.trim(),
+      catatan: isi.catatan.trim(),
     });
     if (!berhasil) setErrors({ umum: "Gagal menyimpan: penyimpanan browser penuh atau diblokir" });
+  }
+
+  function simpan(e: FormEvent) {
+    e.preventDefault();
+    if (bentrok) return setPilihBuka(true);
+    kirim(dipilih, nilai);
+  }
+
+  // Kalau isian lain sudah lengkap, reservasi langsung disimpan. Kalau belum, kamarnya diisikan ke form
+  function konfirmasi(k: Kamar) {
+    const isi = { ...nilai, kamar: k.nama, harga: `Rp ${k.harga.toLocaleString("id-ID")}` };
+    setNilai(isi);
+    setPilihBuka(false);
+    kirim(k, isi);
   }
 
   const gaya = (nama: Nama) =>
@@ -121,7 +137,6 @@ export function FormReservasi({ kamar, reservasi, onSimpan }: Props) {
       <input
         {...field(nama)}
         {...tambahan}
-        ref={nama === "kamar" ? inputKamar : undefined}
         className={`h-[43px] ${gaya(nama)}`}
       />
       {errors[nama] && <p className="mt-1 text-xs text-red-600">{errors[nama]}</p>}
@@ -164,7 +179,7 @@ export function FormReservasi({ kamar, reservasi, onSimpan }: Props) {
           <button
             type={bentrok ? "button" : "submit"}
             key={bentrok ? "lain" : "simpan"}
-            onClick={bentrok ? pilihKamarLain : undefined}
+            onClick={bentrok ? () => setPilihBuka(true) : undefined}
             className="h-[42px] min-w-[148px] rounded-lg bg-brand px-5 text-sm font-semibold text-white shadow-figma hover:bg-brand-dark"
           >
             {bentrok ? "Pilih Kamar Lain" : "Simpan Reservasi"}
@@ -177,6 +192,25 @@ export function FormReservasi({ kamar, reservasi, onSimpan }: Props) {
           </Link>
         </div>
       </form>
+
+      {pilihBuka && bentrok && dipilih && masuk && keluar && (
+        <PilihKamarLain
+          nama={nilai.nama.trim()}
+          jumlah={nilai.jumlah}
+          masuk={masuk}
+          keluar={keluar}
+          kamarDiminta={dipilih}
+          opsi={opsi}
+          reservasi={reservasi}
+          onKonfirmasi={konfirmasi}
+          onPakaiTanggal={(dari, ke) => {
+            setNilai((s) => ({ ...s, checkIn: formatTanggal(dari, "short"), checkOut: formatTanggal(ke, "short") }));
+            setErrors({});
+            setPilihBuka(false);
+          }}
+          onTutup={tutupPilih}
+        />
+      )}
     </>
   );
 }

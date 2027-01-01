@@ -47,3 +47,9 @@ export function formatRentang(dari: string, ke: string) {
   const sebulan = dari.slice(0, 7) === ke.slice(0, 7);
   return `${sebulan ? Number(dari.slice(8)) : formatTanggal(dari, "short")} - ${formatTanggal(ke, "short")}`;
 }
+
+/** Rentang lengkap, misalnya "24–26 Desember 2026" */
+export function formatRentangPanjang(dari: string, ke: string) {
+  if (dari.slice(0, 7) === ke.slice(0, 7)) return `${Number(dari.slice(8))}–${formatTanggal(ke)}`;
+  return `${formatTanggal(dari)} – ${formatTanggal(ke)}`;
+}
