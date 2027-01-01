@@ -1,9 +1,10 @@
 import { GrafikOkupansi } from "@/components/dashboard/GrafikOkupansi";
 import { HeaderDashboard } from "@/components/dashboard/HeaderDashboard";
-import { IkonBroom, IkonClock, IkonShield, IkonTrend } from "@/components/dashboard/icons";
+import { IkonClock, IkonShield, IkonTrend } from "@/components/dashboard/icons";
 import { Baris, Panel } from "@/components/dashboard/Panel";
 import { StatistikBulat } from "@/components/dashboard/StatistikBulat";
-import { aktivitasAgen, approvalMenunggu, housekeepingHariIni } from "@/lib/data/dashboard";
+import { PanelHousekeeping } from "@/components/housekeeping/PanelHousekeeping";
+import { aktivitasAgen, approvalMenunggu } from "@/lib/data/dashboard";
 
 export default function DashboardPage() {
   return (
@@ -37,13 +38,7 @@ export default function DashboardPage() {
           </ul>
         </Panel>
 
-        <Panel judul="Housekeeping hari ini" Ikon={IkonBroom} className="xl:mb-2.5">
-          <ul>
-            {housekeepingHariIni.map((h) => (
-              <Baris key={h.id} href="/dashboard/housekeeping" judul={h.kamar} keterangan={h.keterangan} status={h.status} />
-            ))}
-          </ul>
-        </Panel>
+        <PanelHousekeeping />
       </div>
     </div>
   );
