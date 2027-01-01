@@ -12,6 +12,7 @@ import { formatTanggal } from "@/lib/tanggal";
 type Popup =
   | { macam: "tambah" }
   | { macam: "batal" }
+  | { macam: "kosongkan"; tabel: "libur" | "kompetitor" }
   | { macam: "impor"; jumlah: number; salah: Salah[] }
   | null;
 
@@ -99,6 +100,28 @@ export default function DataPasarPage() {
     kosongkan();
   }
 
+  /** Menghapus semua isi satu tabel, misalnya kalau file CSV-nya batal dipakai */
+  function kosongkanTabel(tabel: "libur" | "kompetitor") {
+    try {
+      localStorage.removeItem(tabel === "libur" ? KUNCI_LIBUR : KUNCI_KOMPETITOR);
+    } catch {
+      // penyimpanan diblokir: tabel tetap dikosongkan di layar
+    }
+    if (tabel === "libur") setLibur([]);
+    else setKompetitor([]);
+    setPopup(null);
+  }
+
+  const tombolKosongkan = (tabel: "libur" | "kompetitor") => (
+    <button
+      type="button"
+      onClick={() => setPopup({ macam: "kosongkan", tabel })}
+      className="ml-auto h-8 rounded-lg border border-brand-line bg-white px-3 text-xs font-semibold text-muted shadow-figma hover:bg-brand-soft"
+    >
+      Kosongkan Tabel
+    </button>
+  );
+
   function batal() {
     kosongkan();
     setPopup({ macam: "batal" });
@@ -134,6 +157,7 @@ export default function DataPasarPage() {
         <section className={kartu}>
           <h2 className={judulKartu}>
             <IkonLibur className="size-[22px]" /> Hari Libur &amp; Event
+            {libur.length > 0 && tombolKosongkan("libur")}
           </h2>
           <div className="max-h-[300px] overflow-auto">
             <table className="w-full min-w-[420px] text-left text-sm">
@@ -149,15 +173,7 @@ export default function DataPasarPage() {
                   <tr key={`${l.tanggal}${l.nama}`} className="h-[52px]">
                     <td className="px-5 font-bold whitespace-nowrap">{formatTanggal(l.tanggal)}</td>
                     <td className="px-2">{l.nama}</td>
-                    <td className="px-4">
-                      <span
-                        className={`inline-block rounded-full px-2.5 py-1 text-[11px] leading-[15px] font-bold whitespace-nowrap ${
-                          l.jenis === "Libur nasional" ? "bg-[#dbeafe] text-blue-600" : "bg-[#fef3c7] text-amber-600"
-                        }`}
-                      >
-                        {l.jenis}
-                      </span>
-                    </td>
+                    <td className="px-10 whitespace-nowrap">{l.jenis}</td>
                   </tr>
                 ))}
                 {libur.length === 0 && (
@@ -173,10 +189,11 @@ export default function DataPasarPage() {
         <section className={kartu}>
           <h2 className={judulKartu}>
             <IkonHargaKompetitor className="size-5" /> Harga Kompetitor
+            {kompetitor.length > 0 && tombolKosongkan("kompetitor")}
           </h2>
           <div className="max-h-[300px] overflow-auto">
             <table className="w-full text-left text-sm">
-              <thead className="sticky top-0 bg-[#f8fafc] text-xs text-muted">
+              <thead className="sticky top-0 bg-[#f8fafc] text-[13px] text-shadow-figma">
                 <tr className="h-[35px]">
                   <th className="px-5 font-bold">Penginapan</th>
                   <th className="px-3 font-bold">Harga</th>
@@ -286,6 +303,17 @@ export default function DataPasarPage() {
           }
         >
           <p>Tidak ada data yang diubah.</p>
+        </Jendela>
+      )}
+
+      {popup?.macam === "kosongkan" && (
+        <Jendela
+          judul="Kosongkan Tabel?"
+          tombol="Ya, Kosongkan"
+          onTombol={() => kosongkanTabel(popup.tabel)}
+          onTutup={tutup}
+        >
+          <p>Semua data di tabel {popup.tabel === "libur" ? "Hari Libur & Event" : "Harga Kompetitor"} akan dihapus.</p>
         </Jendela>
       )}
 
