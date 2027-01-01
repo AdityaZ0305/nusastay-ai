@@ -2,10 +2,10 @@
 
 import { useEffect, useId, type ReactNode } from "react";
 
-type Props = { judul: string; ikon?: ReactNode; tombol: string; onTutup: () => void; children: ReactNode };
+type Props = { judul: string; ikon?: ReactNode; tombol: string; onTutup: () => void; children: ReactNode; onTombol?: () => void };
 
 /** Jendela notifikasi kecil sesuai desain */
-export function Jendela({ judul, ikon, tombol, onTutup, children }: Props) {
+export function Jendela({ judul, ikon, tombol, onTutup, children, onTombol }: Props) {
   const id = useId();
 
   useEffect(() => {
@@ -26,14 +26,26 @@ export function Jendela({ judul, ikon, tombol, onTutup, children }: Props) {
           {judul} {ikon}
         </h2>
         <div className="mt-1.5 text-sm">{children}</div>
-        <button
-          type="button"
-          autoFocus
-          onClick={onTutup}
-          className="mt-3 h-10 rounded-lg bg-brand px-3.5 text-sm font-semibold text-white shadow-figma hover:bg-brand-dark"
-        >
-          {tombol}
-        </button>
+        <div className="mt-3 flex gap-3">
+          <button
+            type="button"
+            autoFocus={!onTombol}
+            onClick={onTombol ?? onTutup}
+            className="h-10 rounded-lg bg-brand px-3.5 text-sm font-semibold text-white shadow-figma hover:bg-brand-dark"
+          >
+            {tombol}
+          </button>
+          {onTombol && (
+            <button
+              type="button"
+              autoFocus
+              onClick={onTutup}
+              className="h-10 rounded-lg border border-brand-line px-4 text-sm font-semibold text-muted shadow-figma hover:bg-brand-soft"
+            >
+              Batal
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
