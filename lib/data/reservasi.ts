@@ -1,4 +1,6 @@
-// Data contoh sesuai desain Figma. Tanggal memakai format YYYY-MM-DD.
+// Tanggal memakai format YYYY-MM-DD.
+
+import { baca } from "@/lib/penyimpanan";
 
 export const STATUS_RESERVASI = ["Pending", "Terkonfirmasi", "Check-in", "Check-out"] as const;
 
@@ -9,14 +11,44 @@ export type Reservasi = {
   checkIn: string;
   checkOut: string;
   status: (typeof STATUS_RESERVASI)[number];
+  jumlahTamu?: number;
+  harga?: number; // Rupiah per malam
+  catatan?: string;
 };
 
 export const KUNCI_RESERVASI = "nusastay-reservasi";
+// Dipakai halaman Buat Reservasi untuk memberi tahu kalender minggu mana yang harus dibuka
+export const KUNCI_BUKA_MINGGU = "nusastay-buka-minggu";
 
-export const reservasiAwal: Reservasi[] = [
-  { id: "r-doni", nama: "Doni", kamarId: "melati-01", checkIn: "2026-12-20", checkOut: "2026-12-21", status: "Check-out" },
-  { id: "r-rina", nama: "Rina Putri", kamarId: "melati-01", checkIn: "2026-12-22", checkOut: "2026-12-24", status: "Terkonfirmasi" },
-  { id: "r-agus", nama: "Agus Pratama", kamarId: "melati-02", checkIn: "2026-12-21", checkOut: "2026-12-23", status: "Check-in" },
-  { id: "r-maya", nama: "Maya Sari", kamarId: "anggrek-03", checkIn: "2026-12-23", checkOut: "2026-12-26", status: "Pending" },
-  { id: "r-mina", nama: "Mina", kamarId: "kenanga-04", checkIn: "2026-12-19", checkOut: "2026-12-20", status: "Check-out" },
-];
+// Kalender mulai kosong: hanya reservasi yang dibuat manual yang tampil
+export const reservasiAwal: Reservasi[] = [];
+
+// Versi lama menyimpan data contoh di browser; buang supaya tidak muncul lagi
+const ID_CONTOH = ["r-doni", "r-rina", "r-agus", "r-maya", "r-mina"];
+export const bacaReservasi = () => baca(KUNCI_RESERVASI, reservasiAwal).filter((r) => !ID_CONTOH.includes(r.id));
+
+export type ReservasiBaru = Omit<Reservasi, "id" | "status">;
+
+function tulis(daftar: Reservasi[]) {
+  try {
+    localStorage.setItem(KUNCI_RESERVASI, JSON.stringify(daftar));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Satu-satunya pintu membuat reservasi (pemilik, staf, maupun tamu): statusnya selalu Pending */
+export function tambahReservasi(data: ReservasiBaru) {
+  return tulis([...bacaReservasi(), { ...data, id: `r-${Date.now()}`, status: "Pending" }]);
+}
+
+export function ubahStatusReservasi(id: string, status: Reservasi["status"]) {
+  const daftar = bacaReservasi().map((r) => (r.id === id ? { ...r, status } : r));
+  return tulis(daftar) ? daftar : null;
+}
+
+export function hapusReservasi(id: string) {
+  const daftar = bacaReservasi().filter((r) => r.id !== id);
+  return tulis(daftar) ? daftar : null;
+}

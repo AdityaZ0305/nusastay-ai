@@ -1,123 +1,182 @@
 "use client";
 
-import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from "react";
+import Link from "next/link";
+import { useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { Kamar } from "@/lib/data/properti";
-import { STATUS_RESERVASI, type Reservasi } from "@/lib/data/reservasi";
-import { bacaTanggal, formatTanggal } from "@/lib/tanggal";
+import type { Reservasi, ReservasiBaru } from "@/lib/data/reservasi";
+import { bacaTanggal, formatRentang, formatTanggal } from "@/lib/tanggal";
+import { IkonPeringatan, IkonUbah } from "./icons";
+
+const kosong = { nama: "", kamar: "", checkIn: "", checkOut: "", jumlah: "", harga: "", catatan: "" };
+type Nama = keyof typeof kosong;
+
+// "Kamar Melati 02", "melati02", dan "Melati 2" dianggap kamar yang sama
+const samakan = (teks: string) =>
+  teks.toLowerCase().replace(/^\s*kamar/, "").replace(/\d+/g, (n) => String(Number(n))).replace(/[^a-z0-9]/g, "");
 
 type Props = {
   kamar: Kamar[];
   reservasi: Reservasi[];
-  onSimpan: (r: Reservasi) => boolean;
-  onBatal: () => void;
+  onSimpan: (r: ReservasiBaru) => boolean;
 };
 
-const kosong = { nama: "", kamar: "", checkIn: "", checkOut: "", status: "" };
-type Nama = keyof typeof kosong;
-
-// Ketik angka saja, garis miring muncul otomatis: 22122026 -> 22/12/2026
-function beriGarisMiring(teks: string) {
-  const a = teks.replace(/\D/g, "").slice(0, 8);
-  return [a.slice(0, 2), a.slice(2, 4), a.slice(4)].filter(Boolean).join("/");
-}
-
-export function FormReservasi({ kamar, reservasi, onSimpan, onBatal }: Props) {
+export function FormReservasi({ kamar, reservasi, onSimpan }: Props) {
   const [nilai, setNilai] = useState(kosong);
   const [errors, setErrors] = useState<Partial<Record<Nama | "umum", string>>>({});
-  const id = useId();
+  const inputKamar = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const tutup = (e: KeyboardEvent) => e.key === "Escape" && onBatal();
-    window.addEventListener("keydown", tutup);
-    return () => window.removeEventListener("keydown", tutup);
-  }, [onBatal]);
+  // Kosongkan form saat halaman ditinggalkan, supaya selalu kosong waktu dibuka lagi
+  useLayoutEffect(
+    () => () => {
+      setNilai(kosong);
+      setErrors({});
+    },
+    [],
+  );
+
+  const dipilih = kamar.find((k) => samakan(k.nama) === samakan(nilai.kamar));
+  const masuk = bacaTanggal(nilai.checkIn);
+  const keluar = bacaTanggal(nilai.checkOut);
+  // Dihitung langsung saat mengetik: notifikasi hanya muncul kalau jadwalnya memang bentrok
+  const bentrok =
+    dipilih && masuk && keluar && keluar > masuk
+      ? reservasi.find((r) => r.kamarId === dipilih.id && masuk < r.checkOut && keluar > r.checkIn)
+      : undefined;
+
+  function ubah(nama: Nama, teks: string) {
+    let v = teks;
+    if (nama === "jumlah") v = teks.replace(/\D/g, "").slice(0, 2);
+    if (nama === "harga") {
+      const angka = teks.replace(/\D/g, "").slice(0, 10);
+      v = angka ? `Rp ${Number(angka).toLocaleString("id-ID")}` : "";
+    }
+    setNilai((s) => ({ ...s, [nama]: v }));
+    setErrors((s) => ({ ...s, [nama]: "", umum: "" }));
+  }
+
+  function pilihKamarLain() {
+    ubah("kamar", "");
+    inputKamar.current?.focus();
+  }
 
   function simpan(e: FormEvent) {
     e.preventDefault();
-    const salah: typeof errors = {};
+    if (bentrok) return pilihKamarLain();
+
     const nama = nilai.nama.trim();
-    const dipilih = kamar.find((k) => k.nama.toLowerCase() === nilai.kamar.trim().toLowerCase());
-    const status = STATUS_RESERVASI.find((s) => s.toLowerCase() === nilai.status.trim().toLowerCase());
-    const masuk = bacaTanggal(nilai.checkIn);
-    const keluar = bacaTanggal(nilai.checkOut);
-
+    const jumlahTamu = Number(nilai.jumlah);
+    const harga = Number(nilai.harga.replace(/\D/g, ""));
+    const salah: typeof errors = {};
     if (!nama) salah.nama = "Nama tamu wajib diisi";
-    if (!dipilih) salah.kamar = "Ketik nama kamar yang terdaftar";
-    if (!masuk) salah.checkIn = "Isi tanggal dengan format hari/bulan/tahun";
-    if (!keluar) salah.checkOut = "Isi tanggal dengan format hari/bulan/tahun";
+    if (!dipilih) salah.kamar = salahKamar;
+    if (!masuk) salah.checkIn = salahTanggal;
+    if (!keluar) salah.checkOut = salahTanggal;
     else if (masuk && keluar <= masuk) salah.checkOut = "Check-out harus setelah check-in";
-    if (!status) salah.status = `Ketik salah satu: ${STATUS_RESERVASI.join(", ")}`;
-
-    // Cegah satu kamar dipesan dua tamu di tanggal yang sama
-    if (dipilih && masuk && keluar) {
-      const bentrok = reservasi.find((r) => r.kamarId === dipilih.id && masuk < r.checkOut && keluar > r.checkIn);
-      if (bentrok)
-        salah.umum = `${dipilih.nama} sudah dipesan ${bentrok.nama} (${formatTanggal(bentrok.checkIn)} - ${formatTanggal(bentrok.checkOut)})`;
-    }
-
+    if (!jumlahTamu) salah.jumlah = "Jumlah tamu minimal 1";
+    if (!harga) salah.harga = "Harga wajib diisi";
     setErrors(salah);
-    if (Object.keys(salah).length || !dipilih || !masuk || !keluar || !status) return;
-    const berhasil = onSimpan({ id: `r-${Date.now()}`, nama, kamarId: dipilih.id, checkIn: masuk, checkOut: keluar, status });
+    if (Object.keys(salah).length || !dipilih || !masuk || !keluar) return;
+
+    const berhasil = onSimpan({
+      nama,
+      kamarId: dipilih.id,
+      checkIn: masuk,
+      checkOut: keluar,
+      jumlahTamu,
+      harga,
+      catatan: nilai.catatan.trim(),
+    });
     if (!berhasil) setErrors({ umum: "Gagal menyimpan: penyimpanan browser penuh atau diblokir" });
   }
 
-  const isian = (nama: Nama, label: string, tanggal = false) => (
+  const gaya = (nama: Nama) =>
+    `w-full rounded-[9px] border bg-[#f2f8f7] px-3.5 text-sm outline-none focus:ring-2 focus:ring-brand/40 ${
+      errors[nama] ? "border-red-600" : "border-brand-line"
+    }`;
+
+  const field = (nama: Nama) => ({
+    id: `reservasi-${nama}`,
+    value: nilai[nama],
+    autoComplete: "off",
+    "aria-invalid": !!errors[nama],
+    onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => ubah(nama, e.target.value),
+  });
+
+  const salahKamar = `Ketik salah satu: ${kamar.map((k) => k.nama).join(", ")}`;
+  const salahTanggal = "Lengkapi tanggal, bulan, dan tahun";
+
+  // Setelah selesai diketik, isian dirapikan. Kalau tidak dikenali, langsung diberi tahu
+  // (kalau tidak, notifikasi bentrok tidak bisa dihitung)
+  const rapikan = (nama: "kamar" | "checkIn" | "checkOut") => () => {
+    if (!nilai[nama].trim()) return;
+    const iso = nama === "kamar" ? null : bacaTanggal(nilai[nama]);
+    const hasil = nama === "kamar" ? dipilih?.nama : iso && formatTanggal(iso, "short");
+    if (hasil) ubah(nama, hasil);
+    else setErrors((s) => ({ ...s, [nama]: nama === "kamar" ? salahKamar : salahTanggal }));
+  };
+
+  const isian = (nama: Nama, label: string, tambahan: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <div>
-      <label htmlFor={`${id}-${nama}`} className="mb-0.5 block text-sm font-bold">{label}</label>
+      <label htmlFor={`reservasi-${nama}`} className="mb-0.5 block text-[13px] font-bold">{label}</label>
       <input
-        id={`${id}-${nama}`}
-        value={nilai[nama]}
-        autoComplete="off"
-        autoFocus={nama === "nama"}
-        inputMode={tanggal ? "numeric" : undefined}
-        aria-invalid={!!errors[nama]}
-        onChange={(e: ChangeEvent<HTMLInputElement>) => {
-          const v = tanggal ? beriGarisMiring(e.target.value) : e.target.value;
-          setNilai((s) => ({ ...s, [nama]: v }));
-          setErrors((s) => ({ ...s, [nama]: "", umum: "" }));
-        }}
-        className={`h-[42px] w-full rounded-[9px] border bg-[#f2f8f7] px-3.5 text-sm outline-none focus:ring-2 focus:ring-brand/40 ${
-          errors[nama] ? "border-red-600" : "border-brand-line"
-        }`}
+        {...field(nama)}
+        {...tambahan}
+        ref={nama === "kamar" ? inputKamar : undefined}
+        className={`h-[43px] ${gaya(nama)}`}
       />
       {errors[nama] && <p className="mt-1 text-xs text-red-600">{errors[nama]}</p>}
     </div>
   );
 
   return (
-    <div className="fixed inset-0 z-30" onMouseDown={(e) => e.target === e.currentTarget && onBatal()}>
-      <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`${id}-judul`}
-        onSubmit={simpan}
-        noValidate
-        className="absolute inset-x-3 top-3 max-h-[calc(100dvh-24px)] overflow-y-auto rounded-2xl border border-brand-line bg-white p-6 shadow-figma lg:top-[93px] lg:right-[32px] lg:left-auto lg:max-h-[calc(100dvh-105px)] lg:w-[600px]"
-      >
-        <h2 id={`${id}-judul`} className="text-[25px] leading-7 font-bold text-shadow-figma">Buat Reservasi Baru</h2>
-        <p className="mt-3 text-sm">Isi data tamu dan tanggal menginap.</p>
+    <>
+      {bentrok && dipilih && (
+        <div role="alert" className="mt-6 flex min-h-[42px] items-center gap-2.5 bg-[#fee2e2] px-4 py-2 text-sm font-bold text-[#dc2626]">
+          <IkonPeringatan className="size-[18px] shrink-0" />
+          <p>
+            Jadwal bentrok: Kamar {dipilih.nama} sudah dipesan {formatRentang(bentrok.checkIn, bentrok.checkOut)}. Pilih kamar
+            atau tanggal lain.
+          </p>
+        </div>
+      )}
 
-        <div className="mt-6 space-y-4">
+      <form onSubmit={simpan} noValidate className="mt-6 rounded-2xl bg-white px-5 pt-[17px] pb-2.5">
+        <h2 className="mb-2 flex items-center gap-2.5 text-base font-bold text-shadow-figma">
+          <IkonUbah className="size-[17px]" /> Detail Reservasi
+        </h2>
+
+        <div className="grid gap-x-4 gap-y-[19px] sm:grid-cols-2">
           {isian("nama", "Nama Tamu")}
-          {isian("kamar", `Nama Kamar (${kamar.map((k) => k.nama).join("/")})`)}
-          <div className="grid gap-4 sm:grid-cols-2">
-            {isian("checkIn", "Check-in (Hari/Bulan/Tahun)", true)}
-            {isian("checkOut", "Check-out (Hari/Bulan/Tahun)", true)}
+          {isian("kamar", "Kamar", { onBlur: rapikan("kamar") })}
+          {isian("checkIn", "Tanggal Check-In", { onBlur: rapikan("checkIn") })}
+          {isian("checkOut", "Tanggal Check-Out", { onBlur: rapikan("checkOut") })}
+          {isian("jumlah", "Jumlah Tamu", { inputMode: "numeric" })}
+          {isian("harga", "Harga / Malam", { inputMode: "numeric" })}
+          <div className="sm:col-span-2">
+            <label htmlFor="reservasi-catatan" className="mb-1 block text-[13px] font-bold">Catatan Tambahan</label>
+            <textarea {...field("catatan")} className={`block h-[114px] resize-y py-3 ${gaya("catatan")}`} />
           </div>
-          {isian("status", `Status (${STATUS_RESERVASI.join("/")})`)}
         </div>
 
-        {errors.umum && <p role="alert" className="mt-4 text-sm font-semibold text-red-600">{errors.umum}</p>}
+        {errors.umum && <p role="alert" className="mt-3 text-sm font-semibold text-red-600">{errors.umum}</p>}
 
-        <div className="mt-6 flex gap-2">
-          <button type="submit" className="h-10 rounded-lg bg-brand px-3.5 text-sm font-semibold text-white shadow-figma hover:bg-brand-dark">
-            Simpan
+        <div className="mt-[17px] flex flex-wrap gap-[13px]">
+          <button
+            type={bentrok ? "button" : "submit"}
+            key={bentrok ? "lain" : "simpan"}
+            onClick={bentrok ? pilihKamarLain : undefined}
+            className="h-[42px] min-w-[148px] rounded-lg bg-brand px-5 text-sm font-semibold text-white shadow-figma hover:bg-brand-dark"
+          >
+            {bentrok ? "Pilih Kamar Lain" : "Simpan Reservasi"}
           </button>
-          <button type="button" onClick={onBatal} className="h-10 rounded-lg bg-slate-100 px-3.5 text-sm font-semibold text-brand shadow-figma hover:bg-brand-soft">
+          <Link
+            href="/dashboard/reservasi"
+            className="flex h-[43px] w-[77px] items-center justify-center rounded-lg border border-brand-line bg-white text-sm font-semibold text-muted shadow-figma text-shadow-figma hover:bg-brand-soft"
+          >
             Batal
-          </button>
+          </Link>
         </div>
       </form>
-    </div>
+    </>
   );
 }
