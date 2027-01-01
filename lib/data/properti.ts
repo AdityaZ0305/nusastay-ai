@@ -11,6 +11,8 @@ export type Kamar = {
   posisiFoto?: string; // bagian foto yang tampil di kartu
 };
 
+export const KUNCI_KAMAR = "nusastay-kamar";
+
 export const kamarAwal: Kamar[] = [
   {
     id: "melati-01",
