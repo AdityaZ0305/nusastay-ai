@@ -15,6 +15,7 @@ export type Reservasi = {
   jumlahTamu?: number;
   harga?: number; // Rupiah per malam
   catatan?: string;
+  tamuEmail?: string; // terisi kalau dibooking tamu lewat akunnya
 };
 
 export const KUNCI_RESERVASI = "nusastay-reservasi";
