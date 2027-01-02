@@ -70,7 +70,7 @@ function tulis(daftar: Tugas[]) {
 }
 
 export function tugaskan({ jatuhTempo: _, stafSedangBebas: __, ...tugas }: Usulan) {
-  return tulis([...bacaTugas().filter((t) => t.id !== tugas.id), tugas]);
+  return tulis([...bacaTugas().filter((t) => t.id !== tugas.id), { ...tugas, terkirim: true }]);
 }
 
 export const ubahStatusTugas = (id: string, status: Tugas["status"]) =>
@@ -83,5 +83,20 @@ export const CEKLIS = [
   "Periksa kondisi kamar sebelum serah terima (barang tertinggal, kerusakan fasilitas, dll)",
 ];
 
-export const ubahTugas = (id: string, isi: Partial<Tugas>) =>
-  tulis(bacaTugas().map((t) => (t.id === id ? { ...t, ...isi } : t)));
+export function ubahTugas(id: string, isi: Partial<Tugas>) {
+  const daftar = bacaTugas().map((t) => (t.id === id ? { ...t, ...isi } : t));
+  if (!tulis(daftar)) return false;
+  // Kamar yang sudah selesai dibersihkan kembali tersedia
+  const selesai = isi.status === "Selesai" ? daftar.find((t) => t.id === id) : null;
+  if (selesai) {
+    const kamar = baca(KUNCI_KAMAR, kamarAwal).map((k) =>
+      k.id === selesai.kamarId && k.status === "Dibersihkan" ? { ...k, status: "Tersedia" } : k,
+    );
+    try {
+      localStorage.setItem(KUNCI_KAMAR, JSON.stringify(kamar));
+    } catch {
+      // status tugas sudah tersimpan
+    }
+  }
+  return true;
+}

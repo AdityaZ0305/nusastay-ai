@@ -25,6 +25,8 @@ const warna = {
   Belum: "bg-[#f2c0c0] text-[#dc2626]",
   Selesai: "bg-[#dcfce7] text-[#16a34a]",
   Berhasil: "bg-[#dcfce7] text-[#16a34a]",
+  Ditolak: "bg-[#fee2e2] text-[#dc2626]",
+  Gagal: "bg-[#fee2e2] text-[#dc2626]",
   Proses: "bg-[#dbeafe] text-[#2563eb]",
   Draf: "bg-[#dbeafe] text-[#2563eb]",
 };
