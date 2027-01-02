@@ -15,6 +15,7 @@ export default function WelcomePage() {
       <nav className="mt-6 flex w-full max-w-[462px] flex-col gap-[23px]">
         <Link href="/register/pemilik" className={tombol}>Buat Akun Pemilik</Link>
         <Link href="/register/penginapan" className={tombol}>Buat Akun Penginapan Anda</Link>
+        <Link href="/tamu/masuk" className={tombol}>Masuk sebagai Tamu</Link>
       </nav>
       {/* Tambahan di luar Figma: pintu masuk untuk akun yang sudah ada */}
       <p className="mt-6 text-sm">
