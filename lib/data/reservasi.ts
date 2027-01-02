@@ -1,7 +1,7 @@
 // Tanggal memakai format YYYY-MM-DD.
 
-import { catat } from "@/lib/data/aktivitas";
 import { baca } from "@/lib/penyimpanan";
+import { catat } from "@/lib/data/aktivitas";
 
 export const STATUS_RESERVASI = ["Pending", "Terkonfirmasi", "Check-in", "Check-out"] as const;
 
@@ -15,7 +15,7 @@ export type Reservasi = {
   jumlahTamu?: number;
   harga?: number; // Rupiah per malam
   catatan?: string;
-  tamuEmail?: string; // terisi kalau dibooking tamu lewat akunnya
+  tamuEmail?: string;
 };
 
 export const KUNCI_RESERVASI = "nusastay-reservasi";

@@ -34,6 +34,8 @@ export default function LoginPemilikPage() {
             Lupa kata sandi?
           </Link>
           <Button type="submit" loading={loading}>Masuk sebagai Pemilik</Button>
+          <Button type="button" variant="teal" onClick={() => router.push("/login/staf")}>Masuk sebagai Staf</Button>
+          <Button type="button" variant="outline" onClick={() => router.push("/tamu")}>Lihat halaman tamu</Button>
         </div>
       </form>
     </div>

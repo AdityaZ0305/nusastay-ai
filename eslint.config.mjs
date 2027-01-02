@@ -11,6 +11,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "nusastay-ai-main/**",
     "next-env.d.ts",
   ]),
 ]);

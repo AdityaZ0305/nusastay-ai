@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { IkonCalendar, IkonCheck, IkonLogout, LogoSidebar } from "@/components/dashboard/icons";
-import { useStaf } from "./useStaf";
 
 const menu = [
   { href: "/tugas", label: "Daftar tugas", Ikon: IkonCheck },
@@ -14,7 +13,6 @@ const menu = [
 export function SidebarStaf() {
   const path = usePathname();
   const [buka, setBuka] = useState(false);
-  const { nama, ganti } = useStaf();
 
   return (
     <aside className="shrink-0 bg-white shadow-[0_2px_12px_rgb(15_23_42/0.07)] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[264px] lg:flex-col lg:overflow-y-auto">
@@ -47,10 +45,7 @@ export function SidebarStaf() {
         </nav>
 
         <div className="mt-6 space-y-3 px-4 pb-4 lg:mt-auto">
-          <button type="button" onClick={ganti} title="Ganti staf (mode demo)" className="block w-full rounded-[10px] bg-[#f3f7f8] px-3 py-3 text-left leading-tight">
-            <span className="block text-sm font-bold">{nama}</span>
-            <span className="block text-xs text-muted">Staf Housekeeping</span>
-          </button>
+          <p className="rounded-[10px] bg-[#f3f7f8] px-3 py-3 text-sm font-bold">Staff</p>
           <Link href="/login/staf" className="inline-flex h-[43px] items-center gap-2 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-brand hover:bg-brand-soft">
             <IkonLogout className="size-4" /> Keluar
           </Link>

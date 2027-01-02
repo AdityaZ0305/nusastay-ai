@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { catat } from "@/lib/data/aktivitas";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { IkonFaktor } from "@/components/pasar/IkonFaktor";
@@ -45,8 +44,6 @@ export default function RekomendasiPage() {
     try {
       localStorage.setItem(KUNCI_APPROVAL_HARGA, JSON.stringify(usulan));
       localStorage.removeItem(KUNCI_KEPUTUSAN); // usulan baru: status kembali menunggu
-      for (const b of data!.baris.filter((x) => x.rekomendasi !== x.harga))
-        catat({ ref: `harga-${b.id}`, workflow: "Analisis harga", status: "Menunggu approval", langkah: ["Baca", "Hitung", "Draf"] });
     } catch {
       setPesan({ judul: "Gagal Mengajukan", isi: "Penyimpanan browser penuh atau diblokir." });
       return;

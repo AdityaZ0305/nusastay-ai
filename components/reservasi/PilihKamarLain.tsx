@@ -1,6 +1,5 @@
 "use client";
 
-import { useDasarReservasi } from "@/components/reservasi/useDasarReservasi";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import type { Kamar } from "@/lib/data/properti";
@@ -33,7 +32,6 @@ function tanggalKosongBerikutnya(kamarId: string, masuk: string, keluar: string,
 }
 
 export function PilihKamarLain(p: Props) {
-  const dasar = useDasarReservasi();
   const idJudul = useId();
   const [idPilihan, setIdPilihan] = useState(p.opsi[0]?.id);
   const pilihan = p.opsi.find((k) => k.id === idPilihan);
@@ -103,7 +101,7 @@ export function PilihKamarLain(p: Props) {
             )
           )}
           <Link
-            href={dasar}
+            href="/dashboard/reservasi"
             className="flex h-[42px] items-center rounded-lg border border-brand-line bg-slate-100 px-3.5 text-sm font-semibold text-brand shadow-figma hover:bg-brand-soft"
           >
             Kembali ke kalender

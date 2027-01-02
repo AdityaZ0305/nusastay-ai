@@ -18,7 +18,7 @@ export default function NusaBuddyPage() {
 
   useEffect(() => {
     ujung.current?.scrollIntoView({ block: "end" });
-  }, [pesan]);
+  }, [pesan, menunggu]);
 
   async function kirim(e?: FormEvent) {
     e?.preventDefault();
@@ -29,7 +29,8 @@ export default function NusaBuddyPage() {
     setPesan((s) => [...s, { dari: "tamu", teks }]);
     let jawaban = "Maaf, aku gagal menjawab. Coba lagi.";
     try {
-      jawaban = await tanya(teks);
+      // Jeda minimum agar animasi terlihat selama jawaban masih contoh; hapus bila AI sudah tersambung
+      [jawaban] = await Promise.all([tanya(teks), new Promise((r) => setTimeout(r, 1500))]);
     } catch {}
     setPesan((s) => [...s, { dari: "buddy", teks: jawaban }]);
     setMenunggu(false);
@@ -54,9 +55,22 @@ export default function NusaBuddyPage() {
               {m.teks}
             </p>
           ))}
+          {menunggu && (
+            <div role="status" aria-label="NusaBuddy sedang mengetik" className="mb-2 flex w-fit gap-1.5 rounded-2xl bg-white px-4 py-3.5 shadow-sm">
+              {[0, 150, 300].map((d) => (
+                <span key={d} className="buddy-titik size-2 rounded-full bg-brand" style={{ animationDelay: `${d}ms` }} />
+              ))}
+            </div>
+          )}
           <div ref={ujung} />
         </div>
-        <Image src="/images/nusabuddy.png" alt="NusaBuddy" width={296} height={296} unoptimized className="size-[110px] self-end mix-blend-multiply sm:size-[296px]" />
+        {pesan.length === 0 && (
+          <p className="relative mb-16 w-56 shrink-0 self-end rounded-2xl border border-brand/30 bg-white px-4 py-3 text-justify text-sm leading-relaxed font-normal text-brand shadow-sm sm:mb-40 sm:w-72 sm:text-base">
+            Halo, aku NusaBuddy, yuk kita mulai percakapannya, apa yang ingin Anda tanyakan?
+            <span aria-hidden className="absolute top-1/2 -right-[7px] size-3 -translate-y-1/2 rotate-45 border-t border-r border-brand/30 bg-white" />
+          </p>
+        )}
+        <Image src="/images/nusabuddy.png" alt="NusaBuddy" width={296} height={296} unoptimized className={`size-[110px] shrink-0 self-end mix-blend-multiply brightness-[1.03] sm:size-[296px] ${menunggu ? "buddy-bekerja" : ""}`} />
       </div>
       <form onSubmit={kirim} className="rounded-lg border border-brand-line p-3">
         <textarea

@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useLayoutEffect, useState } from "react";
 import { IkonBroom, IkonSparkle } from "@/components/dashboard/icons";
 import { IkonTugas } from "@/components/housekeeping/IkonTugas";
@@ -20,7 +18,6 @@ const WARNA: Record<Tugas["status"], string> = {
 export default function HousekeepingPage() {
   const { tugas, usulan } = useHousekeeping();
   const [pilihan, setPilihan] = useState<Usulan | null>(null);
-  const router = useRouter();
   const [kosong, setKosong] = useState(false);
   const tutup = useCallback(() => {
     setPilihan(null);
@@ -72,10 +69,8 @@ export default function HousekeepingPage() {
             </thead>
             <tbody>
               {tugas.map((t) => (
-                <tr key={t.id} onClick={() => router.push(`/dashboard/housekeeping/detail?id=${t.id}`)} className="h-[52px] cursor-pointer border-b border-slate-200 hover:bg-brand-soft">
-                  <td className="px-5 font-bold">
-                    <Link href={`/dashboard/housekeeping/detail?id=${t.id}`} onClick={(e) => e.stopPropagation()}>{t.kamar}</Link>
-                  </td>
+                <tr key={t.id} className="h-[52px] border-b border-slate-200">
+                  <td className="px-5 font-bold">{t.kamar}</td>
                   <td className="px-5">{t.staf.split(" ")[0]}</td>
                   <td className="px-5">{t.jadwal}</td>
                   <td className="px-5">{t.pemicu}</td>

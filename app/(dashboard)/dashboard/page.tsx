@@ -1,10 +1,10 @@
 import { GrafikOkupansi } from "@/components/dashboard/GrafikOkupansi";
 import { HeaderDashboard } from "@/components/dashboard/HeaderDashboard";
-import { IkonTrend } from "@/components/dashboard/icons";
-import { Panel } from "@/components/dashboard/Panel";
-import { PanelAktivitas, PanelApproval } from "@/components/dashboard/PanelRingkasan";
+import { IkonClock, IkonShield, IkonTrend } from "@/components/dashboard/icons";
+import { Baris, Panel } from "@/components/dashboard/Panel";
 import { StatistikBulat } from "@/components/dashboard/StatistikBulat";
 import { PanelHousekeeping } from "@/components/housekeeping/PanelHousekeeping";
+import { aktivitasAgen, approvalMenunggu } from "@/lib/data/dashboard";
 
 export default function DashboardPage() {
   return (
@@ -22,9 +22,21 @@ export default function DashboardPage() {
           <GrafikOkupansi />
         </Panel>
 
-        <PanelApproval />
+        <Panel judul="Approval menunggu" Ikon={IkonShield} className="xl:mb-14">
+          <ul>
+            {approvalMenunggu.map((a) => (
+              <Baris key={a.id} href="/dashboard/approval" judul={a.judul} keterangan={a.keterangan} status="Menunggu" />
+            ))}
+          </ul>
+        </Panel>
 
-        <PanelAktivitas />
+        <Panel judul="Aktivitas agen terbaru" Ikon={IkonClock}>
+          <ul>
+            {aktivitasAgen.map((a) => (
+              <Baris key={a.id} href="/dashboard/aktivitas" judul={a.judul} status={a.status} />
+            ))}
+          </ul>
+        </Panel>
 
         <PanelHousekeeping />
       </div>

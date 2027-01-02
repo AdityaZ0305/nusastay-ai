@@ -1,14 +1,10 @@
-"use client";
-
-import { useRingkasan } from "./useRingkasan";
+import { okupansiMingguan } from "@/lib/data/dashboard";
 
 export function GrafikOkupansi() {
-  const data = useRingkasan();
-
   return (
     <ul className="grid grid-cols-7 items-end px-2">
-      {data?.grafik.map(({ tanggal, hari, nilai }) => (
-        <li key={tanggal} className="group flex flex-col items-center justify-end" title={`${tanggal}: ${nilai}%`}>
+      {okupansiMingguan.map(({ hari, nilai }) => (
+        <li key={hari} className="group flex flex-col items-center" title={`${hari}: ${nilai}%`}>
           <span className="mb-1 text-[13px] font-bold text-shadow-figma">{nilai}</span>
           <span className="flex w-full justify-center border-b border-ink">
             {/* 85% = 130px, sama dengan skala di Figma */}
