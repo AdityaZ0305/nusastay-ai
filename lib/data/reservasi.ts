@@ -1,5 +1,6 @@
 // Tanggal memakai format YYYY-MM-DD.
 
+import { catat } from "@/lib/data/aktivitas";
 import { baca } from "@/lib/penyimpanan";
 
 export const STATUS_RESERVASI = ["Pending", "Terkonfirmasi", "Check-in", "Check-out"] as const;
@@ -40,15 +41,23 @@ function tulis(daftar: Reservasi[]) {
 
 /** Satu-satunya pintu membuat reservasi (pemilik, staf, maupun tamu): statusnya selalu Pending */
 export function tambahReservasi(data: ReservasiBaru) {
-  return tulis([...bacaReservasi(), { ...data, id: `r-${Date.now()}`, status: "Pending" }]);
+  const id = `r-${Date.now()}`;
+  const ok = tulis([...bacaReservasi(), { ...data, id, status: "Pending" }]);
+  if (ok) catat({ ref: id, workflow: "Reservasi & akses", status: "Menunggu approval", langkah: ["Baca", "Draf"] });
+  return ok;
 }
 
 export function ubahStatusReservasi(id: string, status: Reservasi["status"]) {
   const daftar = bacaReservasi().map((r) => (r.id === id ? { ...r, status } : r));
-  return tulis(daftar) ? daftar : null;
+  if (!tulis(daftar)) return null;
+  if (status !== "Pending")
+    catat({ ref: id, workflow: "Reservasi & akses", status: "Berhasil", langkah: ["Baca", "Draf", status] });
+  return daftar;
 }
 
 export function hapusReservasi(id: string) {
   const daftar = bacaReservasi().filter((r) => r.id !== id);
-  return tulis(daftar) ? daftar : null;
+  if (!tulis(daftar)) return null;
+  catat({ ref: id, workflow: "Reservasi & akses", status: "Ditolak", langkah: ["Baca", "Draf", "Reservasi dihapus"] });
+  return daftar;
 }
