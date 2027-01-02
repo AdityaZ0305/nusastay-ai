@@ -10,9 +10,11 @@ import {
   createApprovalRequest,
 } from './tools';
 import { RoomContext, ToolExecutionLog } from './types';
+import { kamarAwal } from '@/lib/data/properti';
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 const MODEL_ID = 'gemini-3.5-flash-lite';
+export const DEMO_RESERVATION_ID = 'RES-20261226-01';
 async function generateWithRetry(
   params: Parameters<typeof ai.models.generateContent>[0],
   maxRetries = 3
@@ -33,6 +35,56 @@ async function generateWithRetry(
   }
   throw new Error('Gagal terhubung ke LLM setelah beberapa kali percobaan.');
 }
+
+export async function generateWithOpenRouter(message: string, systemInstruction: string): Promise<string> {
+  if (!process.env.OPENROUTER_API_KEY) throw new Error('OPENROUTER_API_KEY belum dikonfigurasi.');
+  const models = (process.env.OPENROUTER_FALLBACK_MODELS ?? '')
+    .split(',')
+    .map((model) => model.trim())
+    .filter(Boolean);
+  if (!models.length) throw new Error('OPENROUTER_FALLBACK_MODELS belum dikonfigurasi.');
+  if (models.some((model) => !model.endsWith(':free') || model.replace(/^~/, '').split('/')[0].toLowerCase() === 'google')) {
+    throw new Error('Model fallback harus berakhiran :free dan bukan dari Google.');
+  }
+
+  let lastError = 'Tidak ada model fallback yang merespons.';
+  for (const model of models) {
+    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: 'system', content: systemInstruction },
+          { role: 'user', content: message },
+        ],
+      }),
+    });
+    const data: unknown = await response.json().catch(() => null);
+    const result = typeof data === 'object' && data !== null
+      ? data as { choices?: Array<{ message?: { content?: unknown } }>; error?: { message?: unknown } }
+      : null;
+    if (!response.ok) {
+      const errorMessage = typeof result?.error?.message === 'string'
+        ? result.error.message
+        : `OpenRouter gagal (${response.status}).`;
+      if (response.status === 429 || response.status >= 500) {
+        lastError = errorMessage;
+        continue;
+      }
+      throw new Error(errorMessage);
+    }
+    if (!result) throw new Error('Respons OpenRouter tidak valid.');
+    const answer = result.choices?.[0]?.message?.content;
+    if (typeof answer !== 'string' || !answer.trim()) throw new Error('OpenRouter tidak menghasilkan jawaban.');
+    return answer.trim();
+  }
+  throw new Error(`Semua model fallback OpenRouter gagal: ${lastError}`);
+}
+
 // --- DEKLARASI TOOLS WORKFLOW A (DYNAMIC PRICING) ---
 const pricingToolsDeclaration: FunctionDeclaration[] = [
   {
@@ -171,9 +223,32 @@ const reservationToolsDeclaration: FunctionDeclaration[] = [
 ];
 
 // --- RUNNER WORKFLOW A ---
-export async function runDynamicPricingAgent(userInstruction: string) {
+export async function runDynamicPricingAgent(roomId: string, targetDate?: string) {
+  const room = kamarAwal.find((item) => item.id === roomId);
+  if (!room) throw new Error('Kamar tidak ditemukan.');
+  if (!targetDate) throw new Error('Tanggal target wajib diisi.');
+
+  const marketContext = await getRoomMarketContext(room.id, targetDate);
+  const roomContext: RoomContext = {
+    ...marketContext,
+    roomId: room.id,
+    roomName: room.nama,
+    basePrice: room.harga,
+    currentPrice: room.harga,
+  };
+  if (
+    ![roomContext.basePrice, roomContext.currentPrice, roomContext.floorPrice, roomContext.ceilingPrice].every(Number.isFinite) ||
+    roomContext.currentPrice <= 0 ||
+    roomContext.floorPrice > roomContext.ceilingPrice
+  ) {
+    throw new Error('Data harga kamar tidak valid.');
+  }
+  const pricingResult = computeRoomPricing(roomContext);
   const logs: ToolExecutionLog[] = [];
   let stepCount = 0;
+  let contextRead = false;
+  let pricingCalculated = false;
+  let approvalDraft: Record<string, unknown> | undefined;
 
   const systemInstruction = `Kamu adalah AI Revenue & Operations Agent untuk NusaStay AI.
 1. Panggil 'getRoomMarketContext' untuk membaca data kamar.
@@ -182,7 +257,7 @@ export async function runDynamicPricingAgent(userInstruction: string) {
 4. Berikan ringkasan singkat dalam Bahasa Indonesia untuk pemilik.`;
 
   const contents: Array<Record<string, unknown>> = [
-    { role: 'user', parts: [{ text: userInstruction }] },
+    { role: 'user', parts: [{ text: `Analisis kamar ${room.nama} pada ${targetDate}.` }] },
   ];
 
   while (stepCount < 6) {
@@ -212,28 +287,54 @@ export async function runDynamicPricingAgent(userInstruction: string) {
 
     for (const part of functionCalls) {
       const call = part.functionCall!;
-      const args = (call.args || {}) as Record<string, unknown>;
       let toolResult: Record<string, unknown> = {};
+      let toolInput: Record<string, unknown> = {};
+      let status: ToolExecutionLog['status'] = 'SUCCESS';
 
       if (call.name === 'getRoomMarketContext') {
-        toolResult = (await getRoomMarketContext(String(args.roomId), String(args.targetDate))) as unknown as Record<string, unknown>;
+        contextRead = true;
+        toolInput = { roomId: room.id, targetDate };
+        toolResult = roomContext as unknown as Record<string, unknown>;
       } else if (call.name === 'computeRoomPricing') {
-        toolResult = computeRoomPricing(args as unknown as RoomContext) as unknown as Record<string, unknown>;
+        if (!contextRead) throw new Error('Konteks kamar harus dibaca sebelum menghitung harga.');
+        pricingCalculated = true;
+        toolInput = { roomId: room.id, targetDate };
+        toolResult = pricingResult as unknown as Record<string, unknown>;
       } else if (call.name === 'createApprovalRequest') {
-        toolResult = (await createApprovalRequest(
-          'UPDATE_PRICE',
-          String(args.summary),
-          { roomId: args.roomId, newPrice: args.recommendedPrice },
-          String(args.rationale)
-        )) as unknown as Record<string, unknown>;
+        if (!pricingCalculated) throw new Error('Harga harus dihitung sebelum membuat draf persetujuan.');
+        const price = pricingResult.recommendedPrice;
+        const minimumPrice = Math.max(roomContext.floorPrice, roomContext.currentPrice * 0.8);
+        const maximumPrice = Math.min(roomContext.ceilingPrice, roomContext.currentPrice * 1.2);
+        const approved =
+          pricingResult.shouldRecommend &&
+          Math.abs(pricingResult.changePct) >= 3 &&
+          Number.isFinite(price) &&
+          price >= minimumPrice &&
+          price <= maximumPrice;
+        if (!approved) {
+          status = 'BLOCKED_NO_APPROVAL';
+          toolInput = { roomId: room.id, recommendedPrice: price };
+          toolResult = { status: 'BLOCKED', reason: 'Harga tidak memenuhi kriteria atau batas persetujuan.' };
+        } else {
+          toolInput = { roomId: room.id, recommendedPrice: price };
+          approvalDraft ??= await createApprovalRequest(
+            'UPDATE_PRICE',
+            `Rekomendasi harga ${room.nama} pada ${targetDate}`,
+            { roomId: room.id, newPrice: price },
+            `Perubahan ${pricingResult.changePct}% dari harga saat ini; berada dalam batas harga kamar.`
+          ) as unknown as Record<string, unknown>;
+          toolResult = approvalDraft;
+        }
+      } else {
+        throw new Error(`Tool AI tidak diizinkan: ${String(call.name)}.`);
       }
 
       logs.push({
         step: stepCount,
         toolName: call.name!,
-        input: args,
+        input: toolInput,
         output: toolResult,
-        status: 'SUCCESS',
+        status,
         timestamp: new Date().toISOString(),
       });
 
@@ -250,8 +351,23 @@ export async function runDynamicPricingAgent(userInstruction: string) {
 
 // --- RUNNER WORKFLOW B ---
 export async function runNewReservationAgent(reservationId: string) {
+  const reservation = await getReservationData(reservationId);
+  if (
+    reservationId !== DEMO_RESERVATION_ID ||
+    reservation.reservationId !== reservationId ||
+    reservation.status !== 'CONFIRMED'
+  ) {
+    throw new Error('Reservasi tidak ditemukan atau belum terkonfirmasi.');
+  }
+
   const logs: ToolExecutionLog[] = [];
   let stepCount = 0;
+  let reservationRead = false;
+  let housekeepingTask: Awaited<ReturnType<typeof createHousekeepingTask>> | undefined;
+  let housekeepingAssignment: Awaited<ReturnType<typeof assignHousekeepingStaff>> | undefined;
+  let checkinGuide: Awaited<ReturnType<typeof generateCheckinGuide>> | undefined;
+  let accessCredential: Awaited<ReturnType<typeof generateAccessCode>> | undefined;
+  let approvalDraft: Record<string, unknown> | undefined;
 
   const systemInstruction = `Kamu adalah AI Operations Agent NusaStay AI yang menangani reservasi baru.
 Jalankan tahapan berikut secara berurutan:
@@ -292,48 +408,81 @@ Jalankan tahapan berikut secara berurutan:
 
     for (const part of functionCalls) {
       const call = part.functionCall!;
-      const args = (call.args || {}) as Record<string, unknown>;
       let toolResult: Record<string, unknown> = {};
+      let toolInput: Record<string, unknown> = {};
 
       if (call.name === 'getReservationData') {
-        toolResult = (await getReservationData(String(args.reservationId))) as unknown as Record<string, unknown>;
+        reservationRead = true;
+        toolInput = { reservationId };
+        toolResult = reservation as unknown as Record<string, unknown>;
       } else if (call.name === 'createHousekeepingTask') {
-        toolResult = (await createHousekeepingTask(
-          String(args.roomId),
-          String(args.reservationId),
-          String(args.checkInDate),
-          String(args.previousCheckOutTime),
-          String(args.checkInTime)
-        )) as unknown as Record<string, unknown>;
+        if (!reservationRead || housekeepingTask) throw new Error('Draf housekeeping tidak sesuai urutan workflow.');
+        housekeepingTask = await createHousekeepingTask(
+          reservation.roomId,
+          reservation.reservationId,
+          reservation.checkInDate,
+          reservation.previousCheckOutTime,
+          reservation.checkInTime
+        );
+        toolInput = {
+          roomId: reservation.roomId,
+          reservationId: reservation.reservationId,
+          checkInDate: reservation.checkInDate,
+          previousCheckOutTime: reservation.previousCheckOutTime,
+          checkInTime: reservation.checkInTime,
+        };
+        toolResult = housekeepingTask as unknown as Record<string, unknown>;
       } else if (call.name === 'assignHousekeepingStaff') {
-        toolResult = (await assignHousekeepingStaff(String(args.taskId))) as unknown as Record<string, unknown>;
+        if (!housekeepingTask || housekeepingAssignment) throw new Error('Penugasan housekeeping tidak sesuai urutan workflow.');
+        housekeepingAssignment = await assignHousekeepingStaff(housekeepingTask.taskId);
+        toolInput = { taskId: housekeepingTask.taskId };
+        toolResult = housekeepingAssignment as unknown as Record<string, unknown>;
       } else if (call.name === 'generateCheckinGuide') {
-        const lang = args.language === 'en' ? 'en' : 'id';
-        toolResult = (await generateCheckinGuide(String(args.reservationId), lang)) as unknown as Record<string, unknown>;
+        if (!housekeepingAssignment || checkinGuide) throw new Error('Panduan check-in tidak sesuai urutan workflow.');
+        checkinGuide = await generateCheckinGuide(reservation.reservationId, reservation.guestLanguage);
+        toolInput = { reservationId: reservation.reservationId, language: reservation.guestLanguage };
+        toolResult = checkinGuide as unknown as Record<string, unknown>;
       } else if (call.name === 'generateAccessCode') {
-        toolResult = (await generateAccessCode(
-          String(args.reservationId),
-          String(args.validFrom),
-          String(args.validUntil)
-        )) as unknown as Record<string, unknown>;
+        if (!checkinGuide || accessCredential) throw new Error('Draf kode akses tidak sesuai urutan workflow.');
+        accessCredential = await generateAccessCode(
+          reservation.reservationId,
+          reservation.checkInDate,
+          reservation.checkOutDate
+        );
+        toolInput = {
+          reservationId: reservation.reservationId,
+          validFrom: reservation.checkInDate,
+          validUntil: reservation.checkOutDate,
+        };
+        toolResult = accessCredential as unknown as Record<string, unknown>;
       } else if (call.name === 'createCompositeApprovalRequest') {
-        toolResult = (await createApprovalRequest(
-          'COMPOSITE_RESERVATION',
-          String(args.summary),
-          {
-            reservationId: args.reservationId,
-            credentialId: args.credentialId,
-            guideId: args.guideId,
-            taskId: args.taskId,
-          },
-          String(args.rationale)
-        )) as unknown as Record<string, unknown>;
+        if (!housekeepingTask || !housekeepingAssignment || !checkinGuide || !accessCredential) {
+          throw new Error('Persetujuan reservasi tidak sesuai urutan workflow.');
+        }
+        toolInput = {
+          reservationId: reservation.reservationId,
+          credentialId: accessCredential.credentialId,
+          guideId: checkinGuide.guideId,
+          taskId: housekeepingTask.taskId,
+        };
+        if (!approvalDraft) {
+          const created = await createApprovalRequest(
+            'COMPOSITE_RESERVATION',
+            `Kesiapan reservasi ${reservation.reservationId}`,
+            toolInput,
+            'Tinjau draf housekeeping, panduan check-in, dan kode akses.'
+          );
+          approvalDraft = created as unknown as Record<string, unknown>;
+        }
+        toolResult = approvalDraft;
+      } else {
+        throw new Error(`Tool AI tidak diizinkan: ${String(call.name)}.`);
       }
 
       logs.push({
         step: stepCount,
         toolName: call.name!,
-        input: args,
+        input: toolInput,
         output: toolResult,
         status: 'SUCCESS',
         timestamp: new Date().toISOString(),
