@@ -1,6 +1,5 @@
 "use client";
 
-import { useDasarReservasi } from "@/components/reservasi/useDasarReservasi";
 import Link from "next/link";
 import { useCallback, useLayoutEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import type { Kamar } from "@/lib/data/properti";
@@ -23,7 +22,6 @@ type Props = {
 };
 
 export function FormReservasi({ kamar, reservasi, onSimpan }: Props) {
-  const dasar = useDasarReservasi();
   const [nilai, setNilai] = useState(kosong);
   const [errors, setErrors] = useState<Partial<Record<Nama | "umum", string>>>({});
   const [pilihBuka, setPilihBuka] = useState(false);
@@ -187,7 +185,7 @@ export function FormReservasi({ kamar, reservasi, onSimpan }: Props) {
             {bentrok ? "Pilih Kamar Lain" : "Simpan Reservasi"}
           </button>
           <Link
-            href={dasar}
+            href="/dashboard/reservasi"
             className="flex h-[43px] w-[77px] items-center justify-center rounded-lg border border-brand-line bg-white text-sm font-semibold text-muted shadow-figma text-shadow-figma hover:bg-brand-soft"
           >
             Batal

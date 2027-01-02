@@ -1,36 +1,31 @@
-"use client";
-
 import Link from "next/link";
-import type { Ringkasan } from "@/lib/data/ringkasan";
+import { approvalMenunggu, statistik as s } from "@/lib/data/dashboard";
 import { IkonCalendar, IkonCheck, IkonShield, IkonTrend } from "./icons";
-import { useRingkasan } from "./useRingkasan";
 
-const susunKartu = (d: Ringkasan | null) => [
+const kartu = [
   {
     href: "/dashboard/reservasi", Ikon: IkonTrend, ikon: "border-[#16a34a] bg-[#dcfce7] text-[#16a34a]",
-    label: "Okupansi hari ini", angka: `${d?.okupansi ?? 0}%`,
-    catatan: <><span className="text-[#16a34a]">{(d?.selisih ?? 0) > 0 ? "+" : ""}{d?.selisih ?? 0}%</span> dari kemarin</>,
+    label: "Okupansi hari ini", angka: `${s.okupansi}%`,
+    catatan: <><span className="text-[#16a34a]">+{s.selisihOkupansi}%</span> dari kemarin</>,
   },
   {
     href: "/dashboard/reservasi", Ikon: IkonCalendar, ikon: "border-[#2563eb] bg-[#dbeafe] text-[#2563eb]",
-    label: "Reservasi masuk", angka: d?.reservasi ?? 0,
-    catatan: <><span className="text-[#2563eb]">{d?.pending ?? 0}</span> menunggu konfirmasi</>,
+    label: "Reservasi masuk", angka: s.reservasiMasuk,
+    catatan: <><span className="text-[#2563eb]">{s.menungguAkses}</span> menunggu kode akses</>,
   },
   {
     href: "/dashboard/housekeeping", Ikon: IkonCheck, ikon: "border-[#f59e0b] bg-[#fef3c7] text-[#d97706]",
-    label: "Kamar kotor", angka: d?.kotor ?? 0,
+    label: "Kamar kotor", angka: s.kamarKotor,
     catatan: <span className="text-[#d97706]">Perlu dibersihkan</span>,
   },
   {
     href: "/dashboard/approval", Ikon: IkonShield, ikon: "border-[#dc2626] bg-[#fee2e2] text-[#dc2626]",
-    label: "Approval menunggu", angka: d?.approval.length ?? 0,
+    label: "Approval menunggu", angka: approvalMenunggu.length,
     catatan: <span className="text-[#dc2626]">Butuh keputusan Anda</span>,
   },
 ];
 
 export function StatistikBulat() {
-  const kartu = susunKartu(useRingkasan());
-
   return (
     <ul className="mx-auto grid max-w-[922px] grid-cols-2 justify-items-center gap-4 md:grid-cols-4">
       {kartu.map(({ href, Ikon, ikon, label, angka, catatan }) => (

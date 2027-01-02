@@ -19,10 +19,10 @@ export type Tugas = {
   jadwal: string; // "12.00"
   pemicu: "Check-out" | "Reservasi baru" | "Manual";
   status: "Belum" | "Proses" | "Selesai";
-  terkirim?: boolean; // sudah dikirim pemilik ke halaman staf
-  pesan?: string; // dari pemilik
-  centang?: boolean[]; // diisi staf
-  catatan?: string; // dari staf
+  terkirim?: boolean;
+  pesan?: string;
+  centang?: boolean[];
+  catatan?: string;
 };
 
 export type Usulan = Tugas & {
@@ -86,7 +86,6 @@ export const CEKLIS = [
 export function ubahTugas(id: string, isi: Partial<Tugas>) {
   const daftar = bacaTugas().map((t) => (t.id === id ? { ...t, ...isi } : t));
   if (!tulis(daftar)) return false;
-  // Kamar yang sudah selesai dibersihkan kembali tersedia
   const selesai = isi.status === "Selesai" ? daftar.find((t) => t.id === id) : null;
   if (selesai) {
     const kamar = baca(KUNCI_KAMAR, kamarAwal).map((k) =>
@@ -95,7 +94,7 @@ export function ubahTugas(id: string, isi: Partial<Tugas>) {
     try {
       localStorage.setItem(KUNCI_KAMAR, JSON.stringify(kamar));
     } catch {
-      // status tugas sudah tersimpan
+      // Status tugas sudah tersimpan.
     }
   }
   return true;

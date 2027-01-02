@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { NotifTugas } from "@/components/housekeeping/NotifTugas";
 import { useHousekeeping } from "@/components/housekeeping/useHousekeeping";
-import { pemilik } from "@/lib/data/dashboard";
+import { approvalMenunggu, pemilik } from "@/lib/data/dashboard";
 import { IkonBell, IkonSparkle } from "./icons";
-import { useRingkasan } from "./useRingkasan";
 
 export function HeaderDashboard() {
   const [notifBuka, setNotifBuka] = useState(false);
@@ -20,8 +20,7 @@ export function HeaderDashboard() {
     setWaktu({ salam, tanggal });
   }, []);
 
-  const approval = useRingkasan()?.approval ?? [];
-  const jumlah = approval.length;
+  const jumlah = approvalMenunggu.length;
   const perlu = useHousekeeping().usulan.filter((u) => u.jatuhTempo);
 
   return (
@@ -50,8 +49,7 @@ export function HeaderDashboard() {
           </button>
           {notifBuka && (
             <ul className="absolute top-full right-0 z-20 mt-2 w-72 rounded-xl bg-white p-2 text-ink shadow-xl">
-              {jumlah + perlu.length === 0 && <li className="px-3 py-2 text-[13px] text-muted">Belum ada notifikasi.</li>}
-              {approval.map((a) => (
+              {approvalMenunggu.map((a) => (
                 <li key={a.id}>
                   <Link href="/dashboard/approval" className="block rounded-lg px-3 py-2 text-[13px] hover:bg-brand-soft">
                     <span className="block font-semibold">{a.judul}</span>
@@ -59,14 +57,7 @@ export function HeaderDashboard() {
                   </Link>
                 </li>
               ))}
-              {perlu.map((u) => (
-                <li key={u.id}>
-                  <Link href="/dashboard/housekeeping" className="block rounded-lg px-3 py-2 text-[13px] hover:bg-brand-soft">
-                    <span className="block font-semibold">Tugaskan staf untuk {u.kamar}</span>
-                    <span className="block text-xs text-muted">Check-out hari ini pukul {u.jadwal}</span>
-                  </Link>
-                </li>
-              ))}
+              <NotifTugas daftar={perlu} />
             </ul>
           )}
         </div>
@@ -75,11 +66,10 @@ export function HeaderDashboard() {
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-[25px] leading-8 font-bold text-shadow-figma">
-            {waktu.salam}, {pemilik.panggilan}.{" "}
-            {jumlah ? `Ada ${jumlah} rekomendasi menunggu persetujuan Anda.` : "Belum ada rekomendasi yang menunggu."}
+            {waktu.salam}, {pemilik.panggilan}. Ada {jumlah} rekomendasi menunggu persetujuan Anda.
           </h2>
           <p className="mt-1.5 text-sm font-semibold text-brand-soft text-shadow-figma">
-            {jumlah ? `${approval.map((a) => a.judul).join(", ")}. ` : ""}Tidak ada yang berubah sebelum Anda setuju.
+            Naikkan harga Melati 01 dan kirim kode akses untuk Rina Putri. Tidak ada yang berubah sebelum Anda setuju.
           </p>
         </div>
         <Link

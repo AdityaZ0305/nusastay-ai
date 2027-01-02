@@ -2,8 +2,6 @@
 // Nanti isi fungsi-fungsi ini diganti pemanggilan API/Supabase oleh anggota backend.
 // Nama fungsi dibiarkan sama supaya halaman tidak perlu diubah.
 
-import { simpanPenginapan } from "@/lib/data/penginapan";
-
 export const KODE_DEMO = "123456";
 
 const tunggu = () => new Promise((r) => setTimeout(r, 700));
@@ -15,9 +13,8 @@ export async function daftarPemilik(data: Pemilik) {
   await tunggu();
 }
 
-export async function daftarPenginapan(data: Penginapan) {
+export async function daftarPenginapan(_data: Penginapan) {
   await tunggu();
-  simpanPenginapan(data);
 }
 
 export async function masukPemilik(_email: string, _sandi: string) {

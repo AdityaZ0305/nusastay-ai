@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { TombolNotifikasi } from "@/components/properti/TombolNotifikasi";
-import { catat } from "@/lib/data/aktivitas";
 import { bacaKompetitor, bacaLibur } from "@/lib/data/pasar";
 import { KUNCI_KAMAR, kamarAwal } from "@/lib/data/properti";
 import { KUNCI_KEPUTUSAN, susunRekomendasi } from "@/lib/data/rekomendasi";
@@ -101,16 +100,11 @@ export default function ApprovalPage() {
     );
   }
 
-  function catatKeputusan(status: "Berhasil" | "Ditolak" | "Gagal", hasil: string) {
-    catat({ ref: `harga-${data!.id}`, workflow: "Analisis harga", status, langkah: ["Baca", "Hitung", "Draf", hasil] });
-  }
-
   function setujui(harga: number, note?: string) {
     setGalat("");
     if (!masihSama()) {
       setUbah(null);
       setGagal(true);
-      catatKeputusan("Gagal", "Validasi ulang gagal");
       return;
     }
     const kamar = baca(KUNCI_KAMAR, kamarAwal).map((k) => (k.id === data!.id ? { ...k, harga } : k));
@@ -120,10 +114,7 @@ export default function ApprovalPage() {
       setGalat("Harga gagal disimpan.");
       return;
     }
-    if (simpan({ ...kep!, status: "disetujui", lama, baru: harga, catatan: note })) {
-      setUbah(null);
-      catatKeputusan("Berhasil", "Disetujui & diterapkan");
-    }
+    if (simpan({ ...kep!, status: "disetujui", lama, baru: harga, catatan: note })) setUbah(null);
   }
 
   function simpanUbah() {
@@ -310,7 +301,7 @@ export default function ApprovalPage() {
                 {data.tamu ? "Terapkan Harga & Kirim Akses" : "Terapkan Harga"}
               </button>
               <button type="button" disabled={!sisa} onClick={() => { setGalat(""); setUbah(String(baru)); }} className="h-[41px] rounded-lg border border-brand-line bg-white px-5 shadow-figma disabled:opacity-50">Ubah</button>
-              <button type="button" onClick={() => simpan({ ...kep, status: "ditolak", lama, baru }) && catatKeputusan("Ditolak", "Ditolak pemilik")} className="h-[41px] rounded-lg bg-[#dc2626] px-5 text-white shadow-figma">Tolak</button>
+              <button type="button" onClick={() => simpan({ ...kep, status: "ditolak", lama, baru })} className="h-[41px] rounded-lg bg-[#dc2626] px-5 text-white shadow-figma">Tolak</button>
             </>
           )}
         </div>

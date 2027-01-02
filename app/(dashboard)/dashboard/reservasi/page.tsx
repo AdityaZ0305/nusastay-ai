@@ -1,6 +1,5 @@
 "use client";
 
-import { useDasarReservasi } from "@/components/reservasi/useDasarReservasi";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { TombolNotifikasi } from "@/components/properti/TombolNotifikasi";
@@ -14,7 +13,6 @@ import { baca } from "@/lib/penyimpanan";
 import { awalMinggu, hariIni, judulMinggu, selisihHari, tambahHari } from "@/lib/tanggal";
 
 export default function ReservasiPage() {
-  const dasar = useDasarReservasi();
   const [kamar, setKamar] = useState(kamarAwal);
   const [reservasi, setReservasi] = useState(reservasiAwal);
   const [sekarang, setSekarang] = useState(""); // diisi di browser
@@ -102,7 +100,7 @@ export default function ReservasiPage() {
         <div className="flex items-center gap-3 lg:mt-[15px]">
           <TombolNotifikasi />
           <Link
-            href={`${dasar}/baru`}
+            href="/dashboard/reservasi/baru"
             className="flex h-[41px] items-center rounded-[10px] bg-brand px-5 text-sm font-semibold text-white shadow-figma transition hover:bg-brand-dark"
           >
             Buat Reservasi

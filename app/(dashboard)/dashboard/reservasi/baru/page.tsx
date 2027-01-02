@@ -1,6 +1,5 @@
 "use client";
 
-import { useDasarReservasi } from "@/components/reservasi/useDasarReservasi";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { TombolNotifikasi } from "@/components/properti/TombolNotifikasi";
@@ -11,7 +10,6 @@ import { KUNCI_BUKA_MINGGU, bacaReservasi, reservasiAwal, tambahReservasi, type 
 import { baca } from "@/lib/penyimpanan";
 
 export default function BuatReservasiPage() {
-  const dasar = useDasarReservasi();
   const router = useRouter();
   const [kamar, setKamar] = useState(kamarAwal);
   const [reservasi, setReservasi] = useState(reservasiAwal);
@@ -24,7 +22,7 @@ export default function BuatReservasiPage() {
   function simpan(r: ReservasiBaru) {
     if (!tambahReservasi(r)) return false;
     sessionStorage.setItem(KUNCI_BUKA_MINGGU, r.checkIn);
-    router.push(dasar);
+    router.push("/dashboard/reservasi");
     return true;
   }
 
