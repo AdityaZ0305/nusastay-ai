@@ -27,11 +27,12 @@ export default function NusaBuddyPage() {
     setIsi("");
     setMenunggu(true);
     setPesan((s) => [...s, { dari: "tamu", teks }]);
-    let jawaban = "Maaf, aku gagal menjawab. Coba lagi.";
+    let jawaban: string;
     try {
-      // Jeda minimum agar animasi terlihat selama jawaban masih contoh; hapus bila AI sudah tersambung
-      [jawaban] = await Promise.all([tanya(teks), new Promise((r) => setTimeout(r, 1500))]);
-    } catch {}
+      jawaban = await tanya(teks);
+    } catch (error) {
+      jawaban = error instanceof Error ? error.message : String(error);
+    }
     setPesan((s) => [...s, { dari: "buddy", teks: jawaban }]);
     setMenunggu(false);
   }
