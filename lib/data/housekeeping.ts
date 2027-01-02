@@ -19,6 +19,10 @@ export type Tugas = {
   jadwal: string; // "12.00"
   pemicu: "Check-out" | "Reservasi baru" | "Manual";
   status: "Belum" | "Proses" | "Selesai";
+  terkirim?: boolean; // sudah dikirim pemilik ke halaman staf
+  pesan?: string; // dari pemilik
+  centang?: boolean[]; // diisi staf
+  catatan?: string; // dari staf
 };
 
 export type Usulan = Tugas & {
@@ -71,3 +75,13 @@ export function tugaskan({ jatuhTempo: _, stafSedangBebas: __, ...tugas }: Usula
 
 export const ubahStatusTugas = (id: string, status: Tugas["status"]) =>
   tulis(bacaTugas().map((t) => (t.id === id ? { ...t, status } : t)));
+
+export const CEKLIS = [
+  "Ganti seprai dan sarung bantal",
+  "Bersihkan kamar dan kamar mandi",
+  "Isi ulang dan periksa perlengkapan tamu (handuk, air minum, camilan, sandal, amenities, dll)",
+  "Periksa kondisi kamar sebelum serah terima (barang tertinggal, kerusakan fasilitas, dll)",
+];
+
+export const ubahTugas = (id: string, isi: Partial<Tugas>) =>
+  tulis(bacaTugas().map((t) => (t.id === id ? { ...t, ...isi } : t)));
